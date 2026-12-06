@@ -23,13 +23,14 @@ function Miembros() {
   const admins = e.miembros.filter((m) => m.estado === 'Activo' && m.perms.admin).length
   const tg = (m, k) => { if (k === 'admin' && m.perms.admin && admins <= 1) { setMsg('Tiene que quedar al menos un responsable con "Administrar usuarios".'); return }
     setMsg(''); upd((l) => l.map((x) => (x.doc === m.doc ? { ...x, perms: { ...x.perms, [k]: x.perms[k] ? 0 : 1 } } : x))) }
-  const quitar = (m) => { if (m.perms.admin && m.estado === 'Activo' && admins <= 1) { setMsg('No podés quitar al único responsable.'); return } setMsg(''); upd((l) => l.filter((x) => x.doc !== m.doc)) }
+  const quitar = (m) => { if (m.perms.admin && m.estado === 'Activo' && admins <= 1) { setMsg('No podés quitar al único responsable.'); return } setMsg(`${m.nombre} ya no tiene acceso al estudio. Los expedientes siguen siendo del estudio.`); upd((l) => l.filter((x) => x.doc !== m.doc)) }
   const invitar = (ev) => { ev.preventDefault(); const v = inv.trim(); if (!v) return
     if (e.miembros.some((m) => m.doc === v)) { setMsg('Esa persona ya está en el estudio.'); return }
     setMsg(''); upd((l) => [...l, { doc: v, nombre: nom || v, perms: PLANTILLAS[pl], estado: 'Invitado' }]); setInv(''); setNom('') }
   return (<div className="stack"><h2>{e.nombre} · usuarios</h2>
     <div className="muted">Cada persona ingresa con su propio ID Uruguay y elige si actúa a título personal o por este estudio.{!puedeAdm && ' Solo quien tiene "Administrar usuarios" puede modificar esta lista.'}</div>
     {msg && <div className="warn card small">{msg}</div>}
+    <div className="muted small">Si alguien deja el estudio, pierde el acceso pero los expedientes quedan con el estudio.</div>
     {e.miembros.map((m) => (<section key={m.doc} className="card stack"><div className="row between wrap"><div><b>{m.nombre}{m.doc === YO.doc && ' (vos)'}</b><div className="muted">{m.doc}</div></div>
       <span className={'chip ' + (m.estado === 'Activo' ? 'selsoft' : '')} style={{ width: 'auto' }}>{m.estado === 'Activo' ? 'Activo' : 'Invitación pendiente'}</span></div>
       <div className="row wrap">{PERMS.map(([k, t]) => <button key={k} disabled={!puedeAdm} className={'chip ' + (m.perms[k] ? 'sel' : '')} onClick={() => tg(m, k)}>{m.perms[k] ? '✓' : '+'} {t}</button>)}</div>
