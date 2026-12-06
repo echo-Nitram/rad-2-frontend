@@ -2,10 +2,13 @@ import React from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useStore } from '../lib/store.jsx'
 export default function Layout() {
-  const { cart, enlaces } = useStore()
-  const nav = [['/inicio', 'Inicio'], ['/avisos', 'Avisos'], ['/plazos', 'Plazos'], ['/carrito', `Carrito (${cart.length})`], ['/estudio', 'Estudio'], ['/admin', 'Admin DNPI']]
+  const { cart, enlaces, ctx, setCtx, misEstudios } = useStore()
+  const nav = [['/inicio', 'Inicio'], ['/avisos', 'Avisos'], ['/plazos', 'Plazos'], ['/carrito', `Carrito (${cart.length})`], ['/estudio', 'Estudios'], ['/admin', 'Admin DNPI']]
   return (<>
     <header className="top"><Link to="/inicio" className="brand">RAD · DNPI <small>(maqueta)</small></Link><span className="lang">ES | EN</span></header>
+    <div className={'ctxbar ' + (ctx === 'personal' ? '' : 'est')}><label>Actuando como&nbsp;
+      <select aria-label="Actuando como" value={ctx} onChange={(e) => setCtx(e.target.value)}><option value="personal">Personal · Ana Pérez</option>{misEstudios.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
+      <small>{ctx === 'personal' ? 'Lo que presentes queda a tu nombre.' : 'Lo que presentes queda a nombre del estudio.'}</small></div>
     <nav className="tabs">{nav.map(([to, t]) => <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>
     <main className="page"><Outlet /></main>
     <footer className="foot"><strong>Enlaces de interés</strong>

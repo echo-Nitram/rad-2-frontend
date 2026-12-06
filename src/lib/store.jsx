@@ -16,25 +16,47 @@ export const loadDraft = (k) => {
 export const saveDraft = (k, data, step) => { try { localStorage.setItem('draft:' + k, JSON.stringify({ data, step, savedAt: Date.now() })) } catch {} }
 export const clearDraft = (k) => { try { localStorage.removeItem('draft:' + k) } catch {} }
 const Ctx = createContext(null)
+export const YO = { nombre: 'Ana Pérez', doc: '1.234.567-8' }
+export const PERMS = [['preparar', 'Preparar'], ['pagar', 'Pagar'], ['presentar', 'Presentar'], ['notificarse', 'Notificarse'], ['admin', 'Administrar usuarios']]
+export const PLANTILLAS = {
+  Responsable: { preparar: 1, pagar: 1, presentar: 1, notificarse: 1, admin: 1 },
+  Gestor: { preparar: 1, presentar: 1, notificarse: 1 },
+  Asistente: { preparar: 1, notificarse: 1 },
+  Contador: { pagar: 1 },
+}
+const SEED = [
+  { id: 'e1', nombre: 'Estudio Ejemplo', rut: '210000000018', agente: '0000', estado: 'Aprobado', solicitante: YO.doc, miembros: [
+    { doc: YO.doc, nombre: 'Ana Pérez', perms: PLANTILLAS.Responsable, estado: 'Activo' },
+    { doc: '2.345.678-9', nombre: 'Luis Gómez', perms: PLANTILLAS.Asistente, estado: 'Activo' }] },
+  { id: 'e2', nombre: 'Estudio Norte', rut: '210000000019', agente: '0001', estado: 'Aprobado', solicitante: '3.456.789-0', miembros: [
+    { doc: '3.456.789-0', nombre: 'Marta Díaz', perms: PLANTILLAS.Responsable, estado: 'Activo' },
+    { doc: YO.doc, nombre: 'Ana Pérez', perms: PLANTILLAS.Asistente, estado: 'Activo' }] },
+]
 const EJEMPLOS = [
-  { n: '000000', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12' },
-  { n: '000000', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27' },
-  { n: '000000', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—' },
+  { n: '000000', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12', ctx: 'e1' },
+  { n: '000000', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27', ctx: 'e1' },
+  { n: '000000', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—', ctx: 'personal' },
 ]
 export function Provider({ children }) {
-  const [cart, setCart] = useLocal('cart', [])
-  const [exps, setExps] = useLocal('exps', EJEMPLOS)
+  const [cart, setCart] = useLocal('cart2', [])
+  const [exps, setExps] = useLocal('exps2', EJEMPLOS)
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: 'funcionario.ejemplo', accion }, ...a].slice(0, 200))
-  const addToCart = (item) => setCart((c) => [...c, { ...item, id: Date.now() + Math.random() }])
+  const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
+  const [ctx0, setCtx] = useLocal('ctx', 'personal')
+  const misEstudios = estudios.filter((e) => e.estado === 'Aprobado' && e.miembros.some((m) => m.doc === YO.doc && m.estado === 'Activo'))
+  const ctx = ctx0 === 'personal' || misEstudios.some((e) => e.id === ctx0) ? ctx0 : 'personal'
+  const ctxEstudio = estudios.find((e) => e.id === ctx)
+  const perm = (k) => ctx === 'personal' || !!ctxEstudio?.miembros.find((m) => m.doc === YO.doc)?.perms[k]
+  const addToCart = (item) => setCart((c) => [...c, { ...item, ctx, id: Date.now() + Math.random() }])
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
   const present = (items) => { // presenta y devuelve el número asignado
     const n = String(seq); setSeq(seq + 1)
-    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—' })), ...e])
+    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx })), ...e])
     return n
   }
-  return <Ctx.Provider value={{ cart, addToCart, removeFromCart, clearCart: () => setCart([]), exps, present, enlaces, setEnlaces, audit, log }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

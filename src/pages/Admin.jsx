@@ -12,7 +12,7 @@ const PRES = [
 ]
 const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado']
 const Nav = () => (<nav className="tabs" style={{ margin: '0 -16px 14px' }}>
-  {[['', 'Panel'], ['presentaciones', 'Presentaciones'], ['notificaciones', 'Notificaciones'], ['tasas', 'Tasas y U.I.'], ['conocimiento', 'Asistente'], ['enlaces', 'Enlaces'], ['usuarios', 'Usuarios'], ['auditoria', 'Auditoría']]
+  {[['', 'Panel'], ['presentaciones', 'Presentaciones'], ['notificaciones', 'Notificaciones'], ['tasas', 'Tasas y U.I.'], ['conocimiento', 'Asistente'], ['enlaces', 'Enlaces'], ['usuarios', 'Estudios y usuarios'], ['auditoria', 'Auditoría']]
     .map(([to, t]) => <NavLink key={to} end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>)
 
 function Panel() {
@@ -72,11 +72,19 @@ function Enlaces() {
 }
 
 function Usuarios() {
-  const [e, setE] = useLocal('estudios', [['Estudio Ejemplo', 3, 1], ['Ejemplo S.A.', 1, 1], ['Estudio Prueba', 2, 0]])
+  const { estudios, setEstudios, log } = useStore()
+  const set = (id, estado) => { const e = estudios.find((x) => x.id === id); setEstudios(estudios.map((x) => (x.id === id ? { ...x, estado } : x))); log(`Estudio "${e.nombre}": ${estado}`) }
   const F = [['Ana Torres', 'Administradora'], ['Luis Vega', 'Editor del asistente'], ['Marta Gil', 'Examinadora']]
-  return (<div className="stack"><h1>Usuarios y estudios</h1><h2>Estudios</h2>
-    {e.map(([n, k, a], i) => <div key={n} className="card row between"><div><b>{n}</b><div className="muted">{k} usuario(s)</div></div><button className={'chip ' + (a ? 'sel' : '')} style={{ width: 'auto' }} onClick={() => setE(e.map((x, j) => (j === i ? [x[0], x[1], 1 - x[2]] : x)))}>{a ? 'Activo' : 'Suspendido'}</button></div>)}
-    <h2>Funcionarios y roles</h2>{F.map(([n, r]) => <div key={n} className="card row between"><b>{n}</b><span className="muted">{r}</span></div>)}</div>)
+  const col = { Pendiente: 'warn', Aprobado: '', Rechazado: '', Suspendido: '' }
+  return (<div className="stack"><h1>Estudios y usuarios</h1><h2>Solicitudes y estudios</h2>
+    <div className="muted">Un usuario pide ser estudio desde su cuenta. Acá lo aprobás o rechazás; recién entonces el responsable puede sumar colaboradores.</div>
+    {[...estudios].sort((a, b) => (a.estado === 'Pendiente' ? -1 : 1) - (b.estado === 'Pendiente' ? -1 : 1)).map((e) => (
+      <section key={e.id} className={'card stack ' + col[e.estado]}><div className="row between wrap"><div><b>{e.nombre}</b><div className="muted">RUT {e.rut} · agente Nº {e.agente || '—'} · {e.miembros.filter((m) => m.estado === 'Activo').length} usuario(s) activo(s)</div></div><b>{e.estado}</b></div>
+        {e.estado === 'Pendiente' && <div className="row"><button className="btn" onClick={() => set(e.id, 'Aprobado')}>Aprobar</button><button className="btn2" onClick={() => set(e.id, 'Rechazado')}>Rechazar</button></div>}
+        {e.estado === 'Aprobado' && <button className="btn2" onClick={() => set(e.id, 'Suspendido')}>Suspender</button>}
+        {(e.estado === 'Suspendido' || e.estado === 'Rechazado') && <button className="btn2" onClick={() => set(e.id, 'Aprobado')}>Aprobar de nuevo</button>}</section>))}
+    <h2>Funcionarios y roles</h2>{F.map(([n, r]) => <div key={n} className="card row between"><b>{n}</b><span className="muted">{r}</span></div>)}
+    <div className="muted small">En el sistema real, dar de alta funcionarios y asignarles rol (administrador, examinador, editor del asistente) se hace acá, también con ID Uruguay.</div></div>)
 }
 
 function Auditoria() {
