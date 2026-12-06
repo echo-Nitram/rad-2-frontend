@@ -12,7 +12,7 @@ export default function Assistant({ actions = [], hint }) {
     {open && <div className="stack pad">
       <label className="chk"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Usar el asistente en esta solicitud</label>
       {on ? <>
-        <div className="muted">Conoce tu cuenta, tus titulares guardados y las tasas y guías vigentes de DNPI. Podés ignorarlo y completar a mano.</div>
+        <div className="muted">Conoce tus titulares guardados en este navegador y las tasas y guías vigentes de DNPI. Podés ignorarlo y completar a mano.</div>
         <div className="row wrap">{actions.map((a) => <button key={a.label} className="btn2 sm" onClick={() => run(a)}>{a.label}</button>)}
           <button className="btn2 sm" onClick={() => say('¿Cuánto cuesta?')}>¿Cuánto cuesta?</button></div>
         {msgs.map((m, i) => <div key={i} className={'msg ' + m.r}>{m.t}</div>)}
