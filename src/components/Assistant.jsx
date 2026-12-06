@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { responder, pantalla, PASOS } from '../data/conocimiento.js'
+import { pantalla, PASOS } from '../data/conocimiento.js'
 import { useStore } from '../lib/store.jsx'
 import { useReg } from '../lib/asist.js'
+import { preguntar } from '../lib/ia.js'
 export default function Assistant() {
   const { pathname } = useLocation(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
   const st = useStore(); const P = pantalla(pathname)
@@ -23,11 +24,13 @@ export default function Assistant() {
     const t = cx !== cx0 ? `Cambiaste a ${info.esEstudio ? info.ctxNombre : 'tu cuenta personal'}. Carrito, borradores y avisos son de este contexto.` : rp !== rp0 ? `Ahora estás en ${P.n}. ${P.ayuda.split('. ')[0]}.` : PASOS[pa] || ''
     if (t) setMsgs((m) => [...m.slice(-30), { r: 'a', t, done: true, nota: true }]) }, [clave])
   const T = (fn, ms) => { tm.current.push(setTimeout(fn, ms)) }
-  const responderCon = (r) => { setBusy(true)
-    T(() => { setBusy(false); setMsgs((m) => [...m, { ...r, t: '', full: r.t }]); let i = 0
-      const paso = () => { i += 3; setMsgs((m) => m.map((x, k) => (k === m.length - 1 ? { ...x, t: x.full.slice(0, i), done: i >= x.full.length } : x))); if (i < r.t.length) T(paso, 18) }
-      paso() }, 600 + Math.min(r.t.length * 4, 700)) }
-  const say = (t) => { if (!t.trim() || busy) return; setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); responderCon({ r: 'a', ...responder(t, info) }) }
+  const mostrar = (r) => { setBusy(false); setMsgs((m) => [...m, { ...r, t: '', full: r.t }]); let i = 0
+    const paso = () => { i += 4; setMsgs((m) => m.map((x, k) => (k === m.length - 1 ? { ...x, t: x.full.slice(0, i), done: i >= x.full.length } : x))); if (i < r.t.length) T(paso, 16) }
+    paso() }
+  const responderCon = (r) => { setBusy(true); T(() => mostrar(r), 500 + Math.min(r.t.length * 4, 600)) }
+  const say = async (t) => { if (!t.trim() || busy) return; const hist = [...msgs.filter((m) => m.r && m.full !== undefined || m.r === 'u').map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.full ?? m.t })), { role: 'user', content: t }]
+    setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); setBusy(true)
+    const r = await preguntar(hist, { ...info, niza: st.niza?.version }); mostrar({ r: 'a', ...r }) }
   const run = (a) => { if (busy) return; setMsgs((m) => [...m, { r: 'u', t: a.label }]); responderCon({ r: 'a', t: a.run() }) }
   const addC = (n) => { onClase?.(n); setMsgs((m) => [...m, { r: 'a', t: `Listo, agregué la clase ${n}. Elegí las opciones que apliquen en el paso de clases.`, done: true }]) }
   return (<section className="card nopad side">

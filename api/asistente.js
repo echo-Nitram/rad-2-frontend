@@ -1,0 +1,42 @@
+// Asistente de RAD 2.0: llama a un modelo de Claude a través de Vercel AI Gateway.
+// Autenticación: AI_GATEWAY_API_KEY o, en Vercel, el token OIDC automático. Modelo: ASISTENTE_MODEL.
+import { TASAS, UI_VALOR } from '../src/data/tasas.js'
+const MODELO = process.env.ASISTENTE_MODEL || 'anthropic/claude-sonnet-4.5'
+const PANT = { '/inicio': 'Inicio', '/nuevo': 'Nueva solicitud', '/marca': 'Solicitud de marca', '/patente': 'Patente, modelo o diseño', '/software': 'Registro de software', '/escrito': 'Escritos', '/carrito': 'Carrito', '/pago': 'Pago (pasarela de Antel)', '/confirmacion': 'Confirmación', '/avisos': 'Avisos', '/plazos': 'Plazos', '/estudio': 'Estudios', '/enlaces': 'Enlaces' }
+const sistema = (info, notas) => `Sos el asistente de RAD 2.0, el sistema de presentación en línea de la Dirección Nacional de la Propiedad Industrial (DNPI) de Uruguay. Respondé en español rioplatense (vos), claro y breve (máximo 5 oraciones o una lista corta). Ayudás a completar solicitudes de marcas, patentes, modelos y diseños, registro de software y escritos, y a entender costos, plazos y avisos.
+
+Reglas:
+- Nunca anticipes si una marca o patente será concedida ni des asesoramiento legal. Si hace falta, recomendá consultar a DNPI o a un agente de propiedad industrial.
+- Si no tenés el dato, decilo. No inventes plazos, requisitos ni montos. Usá solo los datos de abajo.
+- Si sugerís clases de Niza, agregá al final de la respuesta una etiqueta [[clase:N]] por cada clase (máximo 3), con N entre 1 y 45.
+
+Datos del sistema:
+- Tasas en U.I. (valor de la U.I. ${UI_VALOR}): marca denominativa 1 clase ${TASAS.marcaDen}, clase adicional ${TASAS.marcaDenAd}; marca mixta ${TASAS.marcaMixta}, adicional ${TASAS.marcaMixtaAd}; patente de invención ${TASAS.patenteInv}; excedente por reivindicación (de 10 a 50) ${TASAS.reivExc10a50} y (más de 50) ${TASAS.reivExc50}; modelo o diseño ${TASAS.modelo}; cambio de domicilio o nombre ${TASAS.cambioDomicilio}; transferencia ${TASAS.transferencia}; licencia ${TASAS.licencia}. El registro de software es gratuito. Convertí a pesos multiplicando por el valor de la U.I.
+- Niza: 45 clases (1 a 34 productos, 35 a 45 servicios). Versión en uso: ${info.niza || 'NCL 13-2026'}. Cada clase se completa eligiendo opciones de la lista o editando la descripción, que entonces empieza con "Personalizado".
+- Pagos: todos por la pasarela de Antel. Si se rechaza no se presenta nada.
+- Avisos: la notificación se da por hecha al abrirla o al vencer el plazo; en un estudio la recibe el estudio o su usuario responsable. Abrir avisos requiere el permiso Notificarse.
+- Estudios: se solicitan y los aprueba DNPI; los colaboradores se invitan por correo o cédula y aceptan con ID Uruguay. Permisos: Preparar, Pagar, Presentar, Notificarse, Administrar usuarios. Quien se va pierde el acceso; los expedientes quedan en el estudio.
+- Borradores: se guardan solos y duran 7 días.
+
+Contexto actual del usuario: pantalla "${PANT[info.ruta] || info.ruta}"${info.paso ? `, paso "${info.paso}"` : ''}. Actúa ${info.esEstudio ? 'en nombre del estudio ' + info.ctxNombre : 'a título personal'}. Carrito: ${info.carrito} ítem(s). Avisos sin abrir: ${info.avisos}.${notas.length ? `\n\nNotas cargadas por funcionarios de DNPI (tienen prioridad sobre lo anterior):\n${notas.map((n) => '- ' + n).join('\n')}` : ''}`
+const corto = (s, n) => String(s ?? '').slice(0, n)
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST' })
+  try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
+    const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: corto(m.content, 600) })).filter((m) => m.content)
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'sin mensaje' })
+    const i = b.info || {}
+    const info = { ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80) }
+    let acum = 0; const notas = (Array.isArray(b.notas) ? b.notas : []).map((n) => corto(n, 1500)).filter((n) => (acum += n.length) < 6000)
+    const key = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
+    if (!key) return res.status(503).json({ error: 'sin credenciales del gateway' })
+    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: MODELO, max_tokens: 500, temperature: 0.3, messages: [{ role: 'system', content: sistema(info, notas) }, ...msgs] }) })
+    if (!r.ok) return res.status(502).json({ error: 'gateway ' + r.status, detalle: corto(await r.text(), 300) })
+    const j = await r.json(); const t = j.choices?.[0]?.message?.content
+    if (!t) return res.status(502).json({ error: 'respuesta vacía' })
+    const clases = [...t.matchAll(/\[\[clase:(\d{1,2})\]\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= 45).slice(0, 3)
+    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, src: 'Asistente con IA (' + MODELO.split('/').pop() + ')' })
+  } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
+}

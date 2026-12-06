@@ -1,0 +1,15 @@
+import { responder } from '../data/conocimiento.js'
+export const leerNotas = () => { try { return (JSON.parse(localStorage.getItem('notas_asist')) || []).filter((n) => n.on) } catch { return [] } }
+// Pregunta al asistente real (/api/asistente). Si no está disponible, responde con las reglas locales.
+export async function preguntar(historial, info) {
+  const q = historial[historial.length - 1].content
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000)
+    const r = await fetch('/api/asistente', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
+      body: JSON.stringify({ messages: historial, info, notas: leerNotas().map((n) => n.t) }) })
+    clearTimeout(to)
+    if (!r.ok) throw new Error('http ' + r.status)
+    const j = await r.json(); if (!j.t) throw new Error('vacío')
+    return { ...j, ia: true }
+  } catch (e) { return { ...responder(q, info), ia: false } }
+}
