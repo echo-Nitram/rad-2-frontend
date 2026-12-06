@@ -1,11 +1,23 @@
 import React, { useState } from 'react'
-const L = [['SIN ABRIR · se da por notificada el 9/12', 'Resolución · expediente 000000'], ['VISTA DE FORMA · responder antes del 8/12', 'Vista de forma · AURORA'], ['Notificada el 20/11', 'Título disponible · LUMEN']]
+import { useStore, YO } from '../lib/store.jsx'
 export default function Avisos() {
-  const [s, setS] = useState(-1); const [ok, setOk] = useState(false)
-  if (s < 0) return (<div className="narrow stack"><h1>Avisos</h1>{L.map(([tag, t], i) => <button key={t} className="card left" onClick={() => { setS(i); setOk(false) }}><b className="small amber">{tag}</b><div className="strong">{t}</div></button>)}</div>)
-  return (<div className="narrow stack"><button className="lnk btnlink" onClick={() => setS(-1)}>← Volver a avisos</button>
-    <section className="card stack"><h1>{L[s][1]}</h1>
-      <div className="warn small">Al abrir este aviso quedó notificado ahora. Se registró la fecha y hora. Plazo para responder: 8/12.</div>
-      <p>[Texto de la notificación emitida por el examinador]</p><h2>Responder</h2><textarea aria-label="Respuesta" placeholder="Escribí tu respuesta" /><label className="lbl">Adjuntos<input type="file" /></label>
-      {ok ? <div className="ok">Respuesta enviada (sin costo).</div> : <button className="btn" onClick={() => setOk(true)}>Responder (sin costo)</button>}</section></div>)
+  const { avisos, allAvisos, setAvisos, ctx, ctxEstudio, perm } = useStore()
+  const [id, setId] = useState(null); const [ok, setOk] = useState(false)
+  const est = ctx !== 'personal'
+  const resp = ctxEstudio?.miembros.find((m) => m.perms.admin)?.nombre
+  const abrir = (a) => { setId(a.id); setOk(false)
+    if (a.estado === 'Sin abrir' && perm('notificarse')) setAvisos(allAvisos.map((x) => (x.id === a.id ? { ...x, estado: 'Notificada', por: YO.nombre, fecha: new Date().toLocaleString('es-UY') } : x))) }
+  const a = avisos.find((x) => x.id === id)
+  if (!a) return (<div className="narrow stack"><h1>Avisos</h1>
+    {est && <div className="soft small">Las notificaciones son del estudio. Se da por notificado al estudio cuando cualquier persona con permiso Notificarse abre el aviso, o al vencer el plazo. El responsable del estudio ({resp}) recibe además un correo.</div>}
+    {!avisos.length && <div className="card muted">No hay avisos en este contexto.</div>}
+    {avisos.map((x) => <button key={x.id} className="card left" onClick={() => abrir(x)}><b className="small amber">{x.estado === 'Sin abrir' ? `SIN ABRIR${x.plazo ? ' · se da por notificada el ' + x.plazo : ''}` : `Notificada${est ? ' al estudio' : ''} el ${x.fecha}${x.por ? ' · abierta por ' + x.por : ''}`}</b><div className="strong">{x.t}</div></button>)}</div>)
+  const bloqueado = a.estado === 'Sin abrir' && !perm('notificarse')
+  return (<div className="narrow stack"><button className="lnk btnlink" onClick={() => setId(null)}>← Volver a avisos</button>
+    <section className="card stack"><h1>{a.t}</h1>
+      {bloqueado ? <div className="warn small">Tu usuario no tiene el permiso Notificarse en {ctxEstudio?.nombre}. Solo quienes lo tienen pueden abrir este aviso; si nadie lo abre, se da por notificado al estudio el {a.plazo}.</div>
+        : <div className="warn small">{est ? `Quedó notificado el estudio ${ctxEstudio.nombre}` : 'Quedaste notificada'}. Abierto por {a.por} el {a.fecha}. Se registró fecha y hora.{a.plazo ? ` Plazo para responder: ${a.plazo}.` : ''}</div>}
+      {!bloqueado && <><p>[Texto de la notificación emitida por el examinador]</p><h2>Responder</h2>
+        <textarea aria-label="Respuesta" placeholder="Escribí tu respuesta" /><label className="lbl">Adjuntos<input type="file" /></label>
+        {ok ? <div className="ok">Respuesta enviada (sin costo).</div> : <button className="btn" onClick={() => setOk(true)}>Responder (sin costo)</button>}</>}</section></div>)
 }

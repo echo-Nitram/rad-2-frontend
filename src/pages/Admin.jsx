@@ -12,7 +12,7 @@ const PRES = [
 ]
 const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado']
 const Nav = () => (<nav className="tabs" style={{ margin: '0 -16px 14px' }}>
-  {[['', 'Panel'], ['presentaciones', 'Presentaciones'], ['notificaciones', 'Notificaciones'], ['tasas', 'Tasas y U.I.'], ['conocimiento', 'Asistente'], ['enlaces', 'Enlaces'], ['usuarios', 'Estudios y usuarios'], ['auditoria', 'Auditoría']]
+  {[['', 'Panel'], ['presentaciones', 'Presentaciones'], ['notificaciones', 'Notificaciones'], ['tasas', 'Tasas y U.I.'], ['niza', 'Niza'], ['conocimiento', 'Asistente'], ['enlaces', 'Enlaces'], ['usuarios', 'Estudios y usuarios'], ['auditoria', 'Auditoría']]
     .map(([to, t]) => <NavLink key={to} end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>)
 
 function Panel() {
@@ -43,7 +43,7 @@ function Notificaciones() {
   const { log } = useStore(); const [l, setL] = useLocal('notif', [{ n: '000002', t: 'Vista de forma', plazo: 3, e: 'Sin abrir' }])
   const [exp, setExp] = useState(''); const [tipo, setTipo] = useState('Vista de forma'); const [pres, setPres] = useState(false)
   const emitir = (e) => { e.preventDefault(); if (!exp) return; setL([{ n: exp, t: tipo, plazo: pres ? 6 : 3, e: 'Sin abrir' }, ...l]); log(`Notificación "${tipo}" emitida al expediente ${exp}`); setExp('') }
-  return (<div className="stack"><h1>Notificaciones</h1>
+  return (<div className="stack"><h1>Notificaciones</h1><div className="soft small">Cada notificación queda dirigida al estudio (o al usuario, si es personal). Se da por hecha cuando cualquier persona con permiso Notificarse la abre, o al vencer el plazo; el responsable del estudio recibe además un correo.</div>
     <form className="card stack" onSubmit={emitir}><b>Emitir notificación</b>
       <input aria-label="Número de expediente" placeholder="Número de expediente" value={exp} onChange={(e) => setExp(e.target.value)} />
       <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ height: 48 }}><option>Vista de forma</option><option>Resolución</option><option>Requerimiento</option></select>
@@ -60,6 +60,16 @@ function Tasas() {
     <label className="lbl">Probar con otro valor de U.I.<input type="number" step="0.0001" value={ui} onChange={(e) => setUi(parseFloat(e.target.value) || 0)} /></label>
     {R.map(([n, u]) => <div key={n} className="card row between"><div><b>{n}</b><div className="muted">{fmtUI(u)}</div></div><b>$ {fmt(Math.round(u * ui * 100) / 100)}</b></div>)}
     <div className="warn card small">Pendiente de corregir en SPO: el concepto 61 figura con 1569,44382 U.I. y debería ser 1569,44982.</div></div>)
+}
+
+function Niza() {
+  const { niza, setNiza, log } = useStore()
+  const upd = (n) => { setNiza(n); log(`Niza: ${n.version} · fuente ${n.fuente}`) }
+  return (<div className="stack"><h1>Clasificación de Niza</h1><div className="muted">Se muestra a los clientes en el paso de clases, para que sepan con qué versión trabaja DNPI.</div>
+    <label className="lbl">Versión en uso<input value={niza.version} onChange={(e) => setNiza({ ...niza, version: e.target.value })} onBlur={() => log(`Niza: versión "${niza.version}"`)} /></label>
+    <b>Fuente de la lista</b>
+    {['IPAS', 'OMPI'].map((f) => <button key={f} className={'chip ' + (niza.fuente === f ? 'sel' : '')} onClick={() => upd({ ...niza, fuente: f })}>{f === 'IPAS' ? 'IPAS (la que usa el sistema de DNPI)' : 'Versión pública de OMPI'}</button>)}
+    <div className="soft small">Hoy se muestra: <b>{niza.version}</b> · fuente {niza.fuente === 'IPAS' ? 'IPAS' : 'versión pública de OMPI'}.</div></div>)
 }
 
 function Enlaces() {
@@ -95,5 +105,5 @@ function Auditoria() {
 }
 
 export default function Admin() {
-  return (<div><Nav /><Routes><Route index element={<Panel />} /><Route path="presentaciones" element={<Presentaciones />} /><Route path="notificaciones" element={<Notificaciones />} /><Route path="tasas" element={<Tasas />} /><Route path="conocimiento" element={<Conocimiento />} /><Route path="enlaces" element={<Enlaces />} /><Route path="usuarios" element={<Usuarios />} /><Route path="auditoria" element={<Auditoria />} /></Routes></div>)
+  return (<div><Nav /><Routes><Route index element={<Panel />} /><Route path="presentaciones" element={<Presentaciones />} /><Route path="notificaciones" element={<Notificaciones />} /><Route path="tasas" element={<Tasas />} /><Route path="niza" element={<Niza />} /><Route path="conocimiento" element={<Conocimiento />} /><Route path="enlaces" element={<Enlaces />} /><Route path="usuarios" element={<Usuarios />} /><Route path="auditoria" element={<Auditoria />} /></Routes></div>)
 }

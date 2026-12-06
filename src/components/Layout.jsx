@@ -10,7 +10,7 @@ export default function Layout() {
       <select aria-label="Actuando como" value={ctx} onChange={(e) => setCtx(e.target.value)}><option value="personal">Personal · Ana Pérez</option>{misEstudios.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
       <small>{ctx === 'personal' ? 'Lo que presentes queda a tu nombre.' : 'Lo que presentes queda a nombre del estudio.'}</small></div>
     <nav className="tabs">{nav.map(([to, t]) => <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>
-    <main className="page"><Outlet /></main>
+    <main className="page" key={ctx}><Outlet /></main>
     <footer className="foot"><strong>Enlaces de interés</strong>
       <div>{enlaces.slice(0, 2).map((e) => <a key={e.u} href={e.u} target="_blank" rel="noreferrer">{e.t}</a>)}<Link to="/enlaces">Ver todos</Link></div>
       <small>Maqueta con datos de ejemplo. No presenta trámites reales.</small></footer>
