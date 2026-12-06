@@ -73,11 +73,15 @@ function Tasas() {
 function Niza() {
   const { niza, setNiza, log } = useStore()
   const upd = (n) => { setNiza(n); log(`Niza: ${n.version} · fuente ${n.fuente}`) }
-  return (<div className="stack"><h1>Clasificación de Niza</h1><div className="muted">Se muestra a los clientes en el paso de clases, para que sepan con qué versión trabaja DNPI.</div>
-    <label className="lbl">Versión en uso<input value={niza.version} onChange={(e) => setNiza({ ...niza, version: e.target.value })} onBlur={() => log(`Niza: versión "${niza.version}"`)} /></label>
+  const V = ['Niza 13.ª edición, versión 2026 (NCL 13-2026)', 'Niza 13.ª edición, versión 2027 (NCL 13-2027)']
+  return (<div className="stack"><h1>Clasificación de Niza</h1>
+    <div className="soft small">La clasificación tiene 45 clases: 34 de productos y 11 de servicios. OMPI publica una edición cada tres años y una versión nueva cada año. La versión NCL 13-2026 rige desde el 1/1/2026 y NCL 13-2027 está anunciada para el 1/1/2027. Pendiente de confirmar cuál usa IPAS en cada momento.</div>
+    <b>Versión en uso</b>
+    {V.map((v) => <button key={v} className={'chip ' + (niza.version === v ? 'sel' : '')} onClick={() => upd({ ...niza, version: v })}>{v}</button>)}
+    <label className="lbl">Otro texto<input value={niza.version} onChange={(e) => setNiza({ ...niza, version: e.target.value })} onBlur={() => log(`Niza: versión "${niza.version}"`)} /></label>
     <b>Fuente de la lista</b>
     {['IPAS', 'OMPI'].map((f) => <button key={f} className={'chip ' + (niza.fuente === f ? 'sel' : '')} onClick={() => upd({ ...niza, fuente: f })}>{f === 'IPAS' ? 'IPAS (la que usa el sistema de DNPI)' : 'Versión pública de OMPI'}</button>)}
-    <div className="soft small">Hoy se muestra: <b>{niza.version}</b> · fuente {niza.fuente === 'IPAS' ? 'IPAS' : 'versión pública de OMPI'}.</div></div>)
+    <div className="soft small">Los clientes ven: <b>{niza.version}</b> · fuente {niza.fuente === 'IPAS' ? 'IPAS' : 'versión pública de OMPI'}.</div></div>)
 }
 
 function Enlaces() {
@@ -92,7 +96,13 @@ function Enlaces() {
 function Usuarios() {
   const { estudios, setEstudios, log } = useStore()
   const set = (id, estado) => { const e = estudios.find((x) => x.id === id); setEstudios(estudios.map((x) => (x.id === id ? { ...x, estado } : x))); log(`Estudio "${e.nombre}": ${estado}`) }
-  const F = [['Ana Torres', 'Administrador'], ['Luis Vega', 'Editor del asistente'], ['Marta Gil', 'Examinador']]
+  const [F, setF] = useLocal('funcs', [{ doc: '3.111.222-3', nombre: 'Ana Torres', rol: 'Administrador', estado: 'Activo' }, { doc: '3.222.333-4', nombre: 'Luis Vega', rol: 'Editor del asistente', estado: 'Activo' }, { doc: '3.333.444-5', nombre: 'Marta Gil', rol: 'Examinador', estado: 'Activo' }])
+  const [d, setD] = useState(''); const [nom, setNom] = useState(''); const [rol, setRol] = useState('Examinador'); const [msg, setMsg] = useState('')
+  const admins = F.filter((x) => x.rol === 'Administrador' && x.estado === 'Activo').length
+  const alta = (e) => { e.preventDefault(); const v = d.trim(); if (!v) return; if (F.some((x) => x.doc === v)) { setMsg('Esa persona ya es usuaria del sistema.'); return }
+    setMsg(''); setF([...F, { doc: v, nombre: nom || v, rol, estado: 'Invitado' }]); log(`Alta de funcionario ${nom || v} con rol ${rol}`); setD(''); setNom('') }
+  const cambiarRol = (x, r) => { if (x.rol === 'Administrador' && x.estado === 'Activo' && admins <= 1) { setMsg('Tiene que quedar al menos un Administrador activo.'); return } setMsg(''); setF(F.map((y) => (y.doc === x.doc ? { ...y, rol: r } : y))); log(`${x.nombre}: rol ${r}`) }
+  const baja = (x) => { if (x.rol === 'Administrador' && x.estado === 'Activo' && admins <= 1) { setMsg('No podés quitar al único Administrador activo.'); return } setMsg(''); setF(F.filter((y) => y.doc !== x.doc)); log(`Baja de funcionario ${x.nombre}`) }
   return (<div className="stack"><h1>Estudios y usuarios</h1><h2>Solicitudes y estudios</h2>
     <div className="muted">Un usuario pide ser estudio desde su cuenta. Acá lo aprobás o rechazás; recién entonces el responsable puede sumar colaboradores.</div>
     {[...estudios].sort((a, b) => (a.estado === 'Pendiente' ? -1 : 1) - (b.estado === 'Pendiente' ? -1 : 1)).map((e) => (
@@ -100,8 +110,16 @@ function Usuarios() {
         {e.estado === 'Pendiente' && <div className="row"><button className="btn" onClick={() => set(e.id, 'Aprobado')}>Aprobar</button><button className="btn2" onClick={() => set(e.id, 'Rechazado')}>Rechazar</button></div>}
         {e.estado === 'Aprobado' && <button className="btn2" onClick={() => set(e.id, 'Suspendido')}>Suspender</button>}
         {(e.estado === 'Suspendido' || e.estado === 'Rechazado') && <button className="btn2" onClick={() => set(e.id, 'Aprobado')}>Aprobar de nuevo</button>}</section>))}
-    <h2>Funcionarios y roles</h2>{F.map(([n, r]) => <div key={n} className="card row between"><b>{n}</b><span className="muted">{r}</span></div>)}
-    <div className="muted small">Roles: Administrador (todo), Examinador (presentaciones y notificaciones), Editor del asistente (conocimiento, Niza y enlaces). En el sistema real se asignan acá, con ID Uruguay.</div></div>)
+    <h2>Usuarios del sistema (funcionarios)</h2>{msg && <div className="warn card small">{msg}</div>}
+    {F.map((x) => <section key={x.doc} className="card stack"><div className="row between wrap"><div><b>{x.nombre}</b><div className="muted">{x.doc}</div></div><span className={'chip ' + (x.estado === 'Activo' ? 'selsoft' : '')} style={{ width: 'auto' }}>{x.estado === 'Activo' ? 'Activo' : 'Invitación pendiente'}</span></div>
+      <label className="lbl">Rol<select value={x.rol} onChange={(e) => cambiarRol(x, e.target.value)} style={{ height: 48 }}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+      <div className="row wrap">{x.estado === 'Invitado' && <button className="btn2 sm" onClick={() => setF(F.map((y) => (y.doc === x.doc ? { ...y, estado: 'Activo' } : y)))}>Simular: la persona ingresa con ID Uruguay</button>}<button className="btnlink" onClick={() => baja(x)}>Dar de baja</button></div></section>)}
+    <form className="card stack" onSubmit={alta}><b>Agregar usuario del sistema</b>
+      <input aria-label="Cédula o correo" placeholder="Cédula o correo (el de su ID Uruguay)" value={d} onChange={(e) => setD(e.target.value)} />
+      <input aria-label="Nombre" placeholder="Nombre (opcional)" value={nom} onChange={(e) => setNom(e.target.value)} />
+      <label className="lbl">Rol<select value={rol} onChange={(e) => setRol(e.target.value)} style={{ height: 48 }}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+      <button className="btn">Dar de alta</button>
+      <div className="muted small">Queda pendiente hasta que la persona ingrese con su ID Uruguay. Administrador: todo. Examinador: presentaciones y notificaciones. Editor del asistente: conocimiento, Niza y enlaces.</div></form></div>)
 }
 
 function Auditoria() {

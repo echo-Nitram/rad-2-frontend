@@ -2,21 +2,23 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total } from '../components/Wizard.jsx'
 import Assistant from '../components/Assistant.jsx'
+import ClasesPicker from '../components/ClasesPicker.jsx'
+import { NIZA, descripcion, vacia } from '../data/niza.js'
 import { loadDraft, saveDraft, clearDraft, useStore } from '../lib/store.jsx'
 import { TITULARES_IPAS } from '../data/titulares.js'
 import { lineasMarca, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
-const CLASES = [[9, 'Software y aplicaciones'], [35, 'Publicidad y gestión comercial'], [39, 'Transporte y organización de viajes'], [42, 'Servicios tecnológicos']]
 const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], agente: 'titular', agenteNum: '', prio: '' }
 export default function Marca() {
   const { addToCart, ctx, ctxEstudio, niza } = useStore(); const nav = useNavigate()
   const dk = 'marca:' + ctx; const d0 = loadDraft(dk)
   const titulares = TITULARES_IPAS[ctx] || []
   const [lista, setLista] = useState(false)
-  const [f, setF] = useState(d0?.data || { ...VACIO, agente: ctx === 'personal' ? 'titular' : 'estudio' })
+  const norm = (d) => (d ? { ...d, clases: (d.clases || []).map((x) => (typeof x === 'number' ? { n: x, sel: [], custom: null } : x)) } : d)
+  const [err, setErr] = useState('')
+  const [f, setF] = useState(norm(d0?.data) || { ...VACIO, agente: ctx === 'personal' ? 'titular' : 'estudio' })
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
-  const tgl = (n) => setF((x) => ({ ...x, clases: x.clases.includes(n) ? x.clases.filter((c) => c !== n) : [...x.clases, n] }))
   const lineas = lineasMarca(f.mixta, f.clases.length)
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', body: <>
@@ -34,12 +36,7 @@ export default function Marca() {
       {f.mixta && <><label className="lbl">Logo (imagen)<input type="file" accept="image/*" /></label><Field label="Colores reivindicados" value={f.colores} onChange={set('colores')} /></>}
       <Field label="Traducción o transliteración (si corresponde)" value={f.trad} onChange={set('trad')} />
       <label className="lbl">Observaciones<textarea value={f.obs} onChange={(e) => set('obs')(e.target.value)} /></label></> },
-    { name: 'Clases', title: 'Clases de Niza', body: <>
-      <div className="soft small">Clasificación de Niza en uso: <b>{niza.version}</b>. Fuente de la lista: {niza.fuente === 'IPAS' ? 'IPAS' : 'versión pública de OMPI'}. <a href="https://nclpub.wipo.int" target="_blank" rel="noreferrer">Ver la versión pública de OMPI ↗</a></div>
-      <input aria-label="Buscar clase" placeholder="Describí tu producto o servicio" />
-      {CLASES.map(([n, t]) => <button key={n} className={'chip ' + (f.clases.includes(n) ? 'selsoft' : '')} onClick={() => tgl(n)}><b>{f.clases.includes(n) ? '✓' : '+'} Clase {n}</b> · {t}</button>)}
-      <div className="muted">Cada clase se guarda al marcarla. Descripciones de ejemplo.</div>
-      <div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {UI_VALOR}</div><div className="big2">$ {fmt(totalPesos(lineas))}</div></div></> },
+    { name: 'Clases', title: 'Clases de Niza', body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$ {fmt(totalPesos(lineas))}</div></div>} /> },
     { name: 'Representante', title: 'Representante y prioridad', body: <>
       <b>¿Quién presenta?</b>
       {ctx !== 'personal' && <button className={'chip ' + (f.agente === 'estudio' ? 'sel' : '')} onClick={() => set('agente')('estudio')}>{ctxEstudio.nombre} · agente Nº {ctxEstudio.agente || '—'}</button>}
@@ -49,14 +46,17 @@ export default function Marca() {
       <div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
-      {[['Titular', f.titular || '—'], ['Marca', f.nombre || '—'], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ['Presenta', f.agente === 'estudio' ? ctxEstudio.nombre : f.agente === 'otro' ? 'Agente Nº ' + (f.agenteNum || '—') : (ctx === 'personal' ? 'Yo' : 'El titular')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
+      {[['Titular', f.titular || '—'], ['Marca', f.nombre || '—'], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.agente === 'estudio' ? ctxEstudio.nombre : f.agente === 'otro' ? 'Agente Nº ' + (f.agenteNum || '—') : (ctx === 'personal' ? 'Yo' : 'El titular')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
       {lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$ {fmt(pesos(l.ui))}</span></div>)}
+      {err && <div className="warn card small">{err}</div>}
       <Total>$ {fmt(totalPesos(lineas))}</Total></> },
   ]
-  const finish = () => { if (!f.nombre || !f.clases.length) { alert('Falta la denominación o al menos una clase.'); return }
+  const finish = () => { if (!f.nombre || !f.clases.length) { setErr('Falta la denominación o al menos una clase.'); return }
+    if (f.clases.some(vacia)) { setErr('Alguna clase no tiene descripción. Volvé al paso de clases y completala.'); return }
+    setErr('');
     addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', lineas }); clearDraft(dk); nav('/carrito') }
   return (<div className="split">
     <div className="stack">
     <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} /></div>
-    <Assistant actions={[{ label: 'Completar con mis datos', run: () => { const t = titulares[0]; if (!t) return 'No encontré titulares anteriores en IPAS para este contexto.'; setF((x) => ({ ...x, ...t })); return `Listo: completé el titular con ${t.titular}, tomado de IPAS. Revisá y corregí lo que haga falta.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [9, 39] })); return 'Marqué la clase 9 (software) y la 39 (viajes) para una aplicación de reservas. Sacalas si no aplican.' } }]} /></div>)
+    <Assistant actions={[{ label: 'Completar con mis datos', run: () => { const t = titulares[0]; if (!t) return 'No encontré titulares anteriores en IPAS para este contexto.'; setF((x) => ({ ...x, ...t })); return `Listo: completé el titular con ${t.titular}, tomado de IPAS. Revisá y corregí lo que haga falta.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }]} /></div>)
 }

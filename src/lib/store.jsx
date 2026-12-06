@@ -7,7 +7,7 @@ export function useLocal(key, initial) {
   return [v, setV]
 }
 export const DRAFT_DIAS = 7
-export const NIZA_DEF = { version: 'Niza (versión en uso en IPAS)', fuente: 'IPAS' }
+export const NIZA_DEF = { version: 'Niza 13.ª edición, versión 2026 (NCL 13-2026)', fuente: 'IPAS' }
 export const loadDraft = (k) => {
   const d = read('draft:' + k, null)
   if (!d) return null
@@ -50,7 +50,7 @@ export function Provider({ children }) {
   const [exps, setExps] = useLocal('exps3', EJEMPLOS)
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
-  const [niza, setNiza] = useLocal('niza', NIZA_DEF)
+  const [niza, setNiza] = useLocal('niza2', NIZA_DEF)
   const [avisos, setAvisos] = useLocal('avisos', AVISOS)
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); return r ? 'funcionario · ' + r : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 200))
