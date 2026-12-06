@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total } from '../components/Wizard.jsx'
-import Assistant from '../components/Assistant.jsx'
+import { useAcciones } from '../lib/asist.js'
 import ClasesPicker from '../components/ClasesPicker.jsx'
 import { NIZA, descripcion, vacia } from '../data/niza.js'
 import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO } from '../lib/store.jsx'
@@ -58,8 +58,8 @@ export default function Marca() {
     setErr('');
     addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', lineas }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
     clearDraft(dk); nav('/carrito') }
-  return (<div className="split">
-    <div className="stack">
-    <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} /></div>
-    <Assistant onClase={(n) => setF((x) => (x.clases.some((c) => c.n === n) ? x : { ...x, clases: [...x.clases, { n, sel: [], custom: null }].sort((a, b) => a.n - b.n) }))} actions={[{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })); return `Listo: completé el titular con tus datos de ID Uruguay (${YO.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }]} /></div>)
+  useAcciones({ onClase: (n) => setF((x) => (x.clases.some((c) => c.n === n) ? x : { ...x, clases: [...x.clases, { n, sel: [], custom: null }].sort((a, b) => a.n - b.n) })), actions: [{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })); return `Listo: completé el titular con tus datos de ID Uruguay (${YO.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }] })
+  return (<div className="stack">
+    <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} />
+    </div>)
 }

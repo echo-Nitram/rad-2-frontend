@@ -1,7 +1,9 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { usePaso } from '../lib/asist.js'
 export default function Wizard({ steps, step, setStep, onFinish, finishLabel = 'Agregar al carrito', saveNote = true }) {
   const n = steps.length
+  usePaso(steps[step].name)
   return (<div className="wiz">
     <div className="muted">Paso {step + 1} de {n} · <strong>{steps[step].name}</strong></div>
     <div className="bar"><i style={{ width: `${((step + 1) * 100) / n}%` }} /></div>

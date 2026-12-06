@@ -1,32 +1,43 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { responder } from '../data/conocimiento.js'
-import { NIZA } from '../data/niza.js'
-const SUG = ['¿Cuánto cuesta?', 'Vendo ropa online, ¿qué clases uso?', '¿Qué es "Personalizado"?', '¿Qué pasa si me notifican?']
-export default function Assistant({ actions = [], onClase }) {
+import { useLocation } from 'react-router-dom'
+import { responder, pantalla, PASOS } from '../data/conocimiento.js'
+import { useStore } from '../lib/store.jsx'
+import { useReg } from '../lib/asist.js'
+export default function Assistant() {
+  const { pathname } = useLocation(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
+  const st = useStore(); const P = pantalla(pathname)
+  const info = { ruta: pathname, paso: reg.paso, ctxNombre: st.ctxEstudio?.nombre || 'Personal', esEstudio: st.ctx !== 'personal', carrito: st.cart.length, avisos: st.avisos.filter((a) => a.estado === 'Sin abrir').length, puedeNotificarse: st.perm('notificarse') }
+  const SUG = P.sug
   const [open, setOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches)
+  const ult = useRef('')
   const [on, setOn] = useState(true)
   const [inp, setInp] = useState('')
   const [busy, setBusy] = useState(false)
-  const [msgs, setMsgs] = useState([{ r: 'a', t: 'Hola Ana. Puedo completar tus datos, sugerirte clases según lo que vendés o hacés y responder sobre costos y plazos.' }])
+  const [msgs, setMsgs] = useState([{ r: 'a', t: 'Hola Ana. Entiendo en qué pantalla estás y qué tenés en tu cuenta. Preguntame lo que necesites.', done: true }])
   const fin = useRef(null); const tm = useRef([])
   useEffect(() => () => tm.current.forEach(clearTimeout), [])
   useEffect(() => { fin.current?.scrollIntoView?.({ block: 'nearest' }) }, [msgs, busy])
+  const clave = pathname + '|' + reg.paso + '|' + st.ctx
+  useEffect(() => { if (ult.current === clave) return; const antes = ult.current; ult.current = clave; if (!antes) return
+    const [rp, pa, cx] = clave.split('|'); const [rp0, , cx0] = antes.split('|')
+    const t = cx !== cx0 ? `Cambiaste a ${info.esEstudio ? info.ctxNombre : 'tu cuenta personal'}. Carrito, borradores y avisos son de este contexto.` : rp !== rp0 ? `Ahora estás en ${P.n}. ${P.ayuda.split('. ')[0]}.` : PASOS[pa] || ''
+    if (t) setMsgs((m) => [...m.slice(-30), { r: 'a', t, done: true, nota: true }]) }, [clave])
   const T = (fn, ms) => { tm.current.push(setTimeout(fn, ms)) }
   const responderCon = (r) => { setBusy(true)
     T(() => { setBusy(false); setMsgs((m) => [...m, { ...r, t: '', full: r.t }]); let i = 0
       const paso = () => { i += 3; setMsgs((m) => m.map((x, k) => (k === m.length - 1 ? { ...x, t: x.full.slice(0, i), done: i >= x.full.length } : x))); if (i < r.t.length) T(paso, 18) }
       paso() }, 600 + Math.min(r.t.length * 4, 700)) }
-  const say = (t) => { if (!t.trim() || busy) return; setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); responderCon({ r: 'a', ...responder(t) }) }
+  const say = (t) => { if (!t.trim() || busy) return; setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); responderCon({ r: 'a', ...responder(t, info) }) }
   const run = (a) => { if (busy) return; setMsgs((m) => [...m, { r: 'u', t: a.label }]); responderCon({ r: 'a', t: a.run() }) }
   const addC = (n) => { onClase?.(n); setMsgs((m) => [...m, { r: 'a', t: `Listo, agregué la clase ${n}. Elegí las opciones que apliquen en el paso de clases.`, done: true }]) }
   return (<section className="card nopad side">
-    <button className="asist" onClick={() => setOpen(!open)}><span>Asistente</span><span>{open ? 'Cerrar ▲' : 'Abrir ▼'}</span></button>
+    <button className="asist" onClick={() => setOpen(!open)}><span>Asistente · {P.n}{reg.paso ? ' · ' + reg.paso : ''}</span><span>{open ? 'Cerrar ▲' : 'Abrir ▼'}</span></button>
     {open && <div className="stack pad">
       <label className="chk"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Usar el asistente en esta solicitud</label>
       {on ? <>
         <div className="row wrap">{actions.map((a) => <button key={a.label} className="btn2 sm" onClick={() => run(a)}>{a.label}</button>)}</div>
         <div className="chatbox" aria-live="polite">
-          {msgs.map((m, i) => <div key={i} className={'msg ' + m.r}>{m.t}{m.r === 'a' && m.src && m.done && <div className="muted small">Fuente: {m.src}</div>}
+          {msgs.map((m, i) => <div key={i} className={'msg ' + m.r + (m.nota ? ' nota' : '')}>{m.t}{m.r === 'a' && m.src && m.done && <div className="muted small">Fuente: {m.src}</div>}
             {m.clases && m.done && onClase && <div className="row wrap" style={{ marginTop: 6 }}>{m.clases.map((n) => <button key={n} className="btn2 sm" onClick={() => addC(n)}>+ Agregar clase {n}</button>)}</div>}</div>)}
           {busy && <div className="msg a typing" aria-label="El asistente está escribiendo"><i /><i /><i /></div>}
           <div ref={fin} />
