@@ -7,6 +7,15 @@ export function useLocal(key, initial) {
   return [v, setV]
 }
 export const DRAFT_DIAS = 7
+// Sistemas integrados que monitorea administración. crit = qué se ve afectado si no funciona.
+export const SIS_DEF = [
+  { id: 'pasarela', n: 'Pasarela de pagos de Antel', crit: 'No se puede pagar ni presentar.', estado: 'Operativo', desde: null, nota: '', publicar: true },
+  { id: 'ipas', n: 'IPAS (sistema de expedientes)', crit: 'Las presentaciones quedan en cola y se procesan al restablecerse.', estado: 'Operativo', desde: null, nota: '', publicar: true },
+  { id: 'idu', n: 'ID Uruguay (ingreso)', crit: 'Nadie puede ingresar con ID Uruguay.', estado: 'Operativo', desde: null, nota: '', publicar: true },
+  { id: 'spo', n: 'SPO (tasas y valor de la U.I.)', crit: 'Se usan las últimas tasas y U.I. cargadas.', estado: 'Operativo', desde: null, nota: '', publicar: false },
+  { id: 'ia', n: 'Asistente con IA', crit: 'El asistente responde con reglas simples.', estado: 'Operativo', desde: null, nota: '', publicar: false },
+  { id: 'correo', n: 'Correo de avisos', crit: 'Los avisos no se envían por correo; siguen en la bandeja.', estado: 'Operativo', desde: null, nota: '', publicar: false },
+]
 export const NIZA_DEF = { version: 'Niza 13.ª edición, versión 2026 (NCL 13-2026)', fuente: 'IPAS' }
 export const loadDraft = (k) => {
   const d = read('draft:' + k, null)
@@ -51,6 +60,13 @@ export function Provider({ children }) {
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
   const [niza, setNiza] = useLocal('niza2', NIZA_DEF)
+  const [sistemas, setSistemas] = useLocal('sistemas_v1', SIS_DEF)
+  const [incidentes, setIncidentes] = useLocal('incidentes_v1', [])
+  const cambiarSistema = (id, estado, nota, publicar) => { const s0 = sistemas.find((x) => x.id === id); if (!s0) return; const ahora = new Date().toISOString()
+    const nuevo = { ...s0, estado, nota: nota ?? s0.nota, publicar: publicar ?? s0.publicar, desde: estado === 'Operativo' ? null : (s0.estado === 'Operativo' ? ahora : s0.desde) }
+    setSistemas(sistemas.map((x) => (x.id === id ? nuevo : x)))
+    if (estado !== s0.estado) { setIncidentes((l) => [{ t: ahora, id, n: s0.n, de: s0.estado, a: estado, nota: nuevo.nota }, ...l].slice(0, 60)); log(`Sistema ${s0.n}: ${s0.estado} → ${estado}${nuevo.nota ? ' · ' + nuevo.nota : ''}`) } }
+  const caido = (id) => sistemas.find((x) => x.id === id)?.estado === 'Caído'
   const [avisos, setAvisos] = useLocal('avisos', AVISOS)
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); return r ? 'funcionario · ' + r : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 200))
@@ -67,6 +83,6 @@ export function Provider({ children }) {
     setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo' })), ...e])
     return n
   }
-  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

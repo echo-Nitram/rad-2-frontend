@@ -4,7 +4,7 @@ import { useStore } from '../lib/store.jsx'
 import { pesos, fmt, UI_VALOR, UI_FECHA, totalPesos } from '../data/tasas.js'
 export default function Carrito() {
   const { cart, removeFromCart, perm, ctxEstudio } = useStore()
-  const puede = perm('pagar') && perm('presentar'); const nav = useNavigate()
+  const { caido } = useStore(); const puede = perm('pagar') && perm('presentar') && !caido('pasarela'); const nav = useNavigate()
   const total = cart.reduce((a, i) => a + totalPesos(i.lineas), 0)
   const pagar = () => nav('/pago')
   return (<div className="narrow stack"><h1>Carrito</h1>

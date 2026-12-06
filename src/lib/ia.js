@@ -4,6 +4,7 @@ export const leerNotas = () => { try { return (JSON.parse(localStorage.getItem('
 export async function preguntar(historial, info) {
   const q = historial[historial.length - 1].content
   try {
+    const sis = JSON.parse(localStorage.getItem('sistemas_v1') || '[]'); if (sis.find((x) => x.id === 'ia')?.estado === 'Caído') throw new Error('marcado como caído')
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000)
     const r = await fetch('/api/asistente', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
       body: JSON.stringify({ messages: historial, info, notas: leerNotas().map((n) => n.t) }) })
