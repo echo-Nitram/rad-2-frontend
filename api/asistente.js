@@ -45,7 +45,7 @@ export default async function handler(req, res) {
       j = await r.json(); t = j.choices?.[0]?.message?.content
       var modelo = MODELO.split('/').pop()
     }
-    if (!t) return res.status(502).json({ error: 'respuesta vacía' })
+    if (!t) return res.status(502).json({ error: 'respuesta vacía', detalle: corto(JSON.stringify(j), 400) })
     const clases = [...t.matchAll(/\[\[clase:(\d{1,2})\]\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= 45).slice(0, 3)
     res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, src: 'Asistente con IA (' + modelo + ')' })
   } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
