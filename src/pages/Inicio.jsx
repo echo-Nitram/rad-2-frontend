@@ -1,0 +1,17 @@
+import React from 'react'
+import { Link } from 'react-router-dom'
+import { loadDraft, useStore, DRAFT_DIAS } from '../lib/store.jsx'
+export default function Inicio() {
+  const { exps } = useStore()
+  const d = loadDraft('marca')
+  return (<div className="narrow stack">
+    <h1>Hola, Ana</h1><div className="muted">Actuando como: Estudio Ejemplo ▾</div>
+    {d && <Link to="/marca" className="card hl"><b className="blue small">BORRADOR · guardado {new Date(d.savedAt).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' })} · se elimina a los {DRAFT_DIAS} días si no lo retomás</b>
+      <div className="strong">Marca {d.data.nombre || 'sin nombre'} · te quedaste en el paso {d.step + 1} de 5</div><div className="blue strong">Seguir donde quedaste →</div></Link>}
+    <Link to="/avisos" className="card warn"><b className="small amber">VISTA DE FORMA · quedan 2 días hábiles</b><div className="strong">Expediente 000000 · AURORA</div></Link>
+    <div className="card"><b className="small muted">RENOVACIÓN · vence en 45 días</b><div className="strong">Expediente 000000 · LUMEN</div><Link to="/escrito" className="lnk">Renovar →</Link></div>
+    <Link to="/nuevo" className="btn">+ Nueva presentación</Link>
+    <h2>Mis expedientes</h2>
+    {exps.map((e, i) => <div key={i} className="card row between"><div><div className="strong">{e.n} · {e.t}</div><div className="muted">{e.k} · {e.e}</div></div><div className="muted">{e.p}</div></div>)}
+  </div>)
+}
