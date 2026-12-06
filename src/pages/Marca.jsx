@@ -4,7 +4,7 @@ import Wizard, { Field, Total } from '../components/Wizard.jsx'
 import Assistant from '../components/Assistant.jsx'
 import ClasesPicker from '../components/ClasesPicker.jsx'
 import { NIZA, descripcion, vacia } from '../data/niza.js'
-import { loadDraft, saveDraft, clearDraft, useStore, useLocal } from '../lib/store.jsx'
+import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO } from '../lib/store.jsx'
 import { lineasMarca, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
 const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], agente: 'titular', agenteNum: '', prio: '' }
 export default function Marca() {
@@ -22,6 +22,8 @@ export default function Marca() {
   const lineas = lineasMarca(f.mixta, f.clases.length)
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', body: <>
+      <button className="btn" onClick={() => setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email }))}>El titular soy yo ({YO.nombre})</button>
+      <div className="muted small">Usamos el nombre, el documento y el correo de tu ID Uruguay. Podés corregirlos abajo.</div>
       {!!titulares.length && <button className="btn2" onClick={() => setLista(!lista)}>Usar un titular guardado en este navegador</button>}
       {lista && <div className="stack">{titulares.map((t) => <div key={t.doc} className="row"><button className="chip" style={{ flex: 1 }} onClick={() => { setF((x) => ({ ...x, ...t })); setLista(false) }}><b>{t.titular}</b><br /><span className="small">{t.doc}</span></button><button className="btnlink" onClick={() => setTitulares(titulares.filter((y) => y.doc !== t.doc))}>Quitar</button></div>)}<div className="muted small">Se guardan solo en este navegador, al agregar una marca al carrito.</div></div>}
       <Field label="Nombre o razón social" value={f.titular} onChange={set('titular')} /><Field label="Documento (RUT, cédula o pasaporte)" value={f.doc} onChange={set('doc')} />
@@ -59,5 +61,5 @@ export default function Marca() {
   return (<div className="split">
     <div className="stack">
     <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} /></div>
-    <Assistant actions={[{ label: 'Completar con mis datos', run: () => { const t = titulares[0]; if (!t) return 'Todavía no hay titulares guardados en este navegador. Se guardan al agregar una marca al carrito.'; setF((x) => ({ ...x, ...t })); return `Listo: completé el titular con ${t.titular}, guardado en este navegador. Revisá y corregí lo que haga falta.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }]} /></div>)
+    <Assistant actions={[{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })); return `Listo: completé el titular con tus datos de ID Uruguay (${YO.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }]} /></div>)
 }

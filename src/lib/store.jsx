@@ -17,7 +17,7 @@ export const loadDraft = (k) => {
 export const saveDraft = (k, data, step) => { try { localStorage.setItem('draft:' + k, JSON.stringify({ data, step, savedAt: Date.now() })) } catch {} }
 export const clearDraft = (k) => { try { localStorage.removeItem('draft:' + k) } catch {} }
 const Ctx = createContext(null)
-export const YO = { nombre: 'Ana Pérez', doc: '1.234.567-8' }
+export const YO = { nombre: 'Ana Pérez', doc: '1.234.567-8', email: 'ana.perez@example.com' }
 export const PERMS = [['preparar', 'Preparar'], ['pagar', 'Pagar'], ['presentar', 'Presentar'], ['notificarse', 'Notificarse'], ['admin', 'Administrar usuarios']]
 export const PLANTILLAS = {
   Responsable: { preparar: 1, pagar: 1, presentar: 1, notificarse: 1, admin: 1 },
