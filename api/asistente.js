@@ -1,7 +1,7 @@
 // Asistente de RAD 2.0: llama a un modelo de Claude a través de Vercel AI Gateway.
 // Autenticación: AI_GATEWAY_API_KEY o, en Vercel, el token OIDC automático. Modelo: ASISTENTE_MODEL.
 import { TASAS, UI_VALOR } from '../src/data/tasas.js'
-const MODELO = process.env.ASISTENTE_MODEL || 'anthropic/claude-sonnet-4.5'
+const MODELO = process.env.ASISTENTE_MODEL || 'anthropic/claude-haiku-5.5'
 const PANT = { '/inicio': 'Inicio', '/nuevo': 'Nueva solicitud', '/marca': 'Solicitud de marca', '/patente': 'Patente, modelo o diseño', '/software': 'Registro de software', '/escrito': 'Escritos', '/carrito': 'Carrito', '/pago': 'Pago (pasarela de Antel)', '/confirmacion': 'Confirmación', '/avisos': 'Avisos', '/plazos': 'Plazos', '/estudio': 'Estudios', '/enlaces': 'Enlaces' }
 const sistema = (info, notas) => `Sos el asistente de RAD 2.0, el sistema de presentación en línea de la Dirección Nacional de la Propiedad Industrial (DNPI) de Uruguay. Respondé en español rioplatense (vos), claro y breve (máximo 5 oraciones o una lista corta). Ayudás a completar solicitudes de marcas, patentes, modelos y diseños, registro de software y escritos, y a entender costos, plazos y avisos.
 
@@ -29,14 +29,24 @@ export default async function handler(req, res) {
     const i = b.info || {}
     const info = { ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80) }
     let acum = 0; const notas = (Array.isArray(b.notas) ? b.notas : []).map((n) => corto(n, 1500)).filter((n) => (acum += n.length) < 6000)
-    const key = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN
-    if (!key) return res.status(503).json({ error: 'sin credenciales del gateway' })
-    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: MODELO, max_tokens: 500, temperature: 0.3, messages: [{ role: 'system', content: sistema(info, notas) }, ...msgs] }) })
-    if (!r.ok) return res.status(502).json({ error: 'gateway ' + r.status, detalle: corto(await r.text(), 300) })
-    const j = await r.json(); const t = j.choices?.[0]?.message?.content
+    const sys = sistema(info, notas); let r, j, t
+    if (process.env.ANTHROPIC_API_KEY) { // directo a la API de Anthropic
+      const m = process.env.ASISTENTE_MODEL_ANTHROPIC || 'claude-haiku-5-5'
+      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: m, max_tokens: 500, system: sys, messages: msgs }) })
+      if (!r.ok) return res.status(502).json({ error: 'anthropic ' + r.status, detalle: corto(await r.text(), 300) })
+      j = await r.json(); t = j.content?.map((c) => c.text || '').join('')
+      var modelo = m
+    } else {
+      const key = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN
+      if (!key) return res.status(503).json({ error: 'sin credenciales' })
+      r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model: MODELO, max_tokens: 500, temperature: 0.3, messages: [{ role: 'system', content: sys }, ...msgs] }) })
+      if (!r.ok) return res.status(502).json({ error: 'gateway ' + r.status, detalle: corto(await r.text(), 300) })
+      j = await r.json(); t = j.choices?.[0]?.message?.content
+      var modelo = MODELO.split('/').pop()
+    }
     if (!t) return res.status(502).json({ error: 'respuesta vacía' })
     const clases = [...t.matchAll(/\[\[clase:(\d{1,2})\]\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= 45).slice(0, 3)
-    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, src: 'Asistente con IA (' + MODELO.split('/').pop() + ')' })
+    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, src: 'Asistente con IA (' + modelo + ')' })
   } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
 }
