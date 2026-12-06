@@ -14,13 +14,13 @@ import Confirmacion from './pages/Confirmacion.jsx'
 import Avisos from './pages/Avisos.jsx'
 import Plazos from './pages/Plazos.jsx'
 import Estudio from './pages/Estudio.jsx'
-import Conocimiento from './pages/Conocimiento.jsx'
 import Enlaces from './pages/Enlaces.jsx'
+import Admin from './pages/Admin.jsx'
 export default function App() {
   return (<Provider><Routes><Route element={<Layout />}>
     <Route path="/" element={<Ingreso />} /><Route path="/inicio" element={<Inicio />} /><Route path="/nuevo" element={<Nuevo />} />
     <Route path="/marca" element={<Marca />} /><Route path="/patente" element={<Patente />} /><Route path="/software" element={<Software />} /><Route path="/escrito" element={<Escrito />} />
     <Route path="/carrito" element={<Carrito />} /><Route path="/confirmacion/:n" element={<Confirmacion />} /><Route path="/avisos" element={<Avisos />} />
-    <Route path="/plazos" element={<Plazos />} /><Route path="/estudio" element={<Estudio />} /><Route path="/conocimiento" element={<Conocimiento />} /><Route path="/enlaces" element={<Enlaces />} />
+    <Route path="/plazos" element={<Plazos />} /><Route path="/estudio" element={<Estudio />} /><Route path="/admin/*" element={<Admin />} /><Route path="/enlaces" element={<Enlaces />} />
     <Route path="*" element={<Navigate to="/" />} /></Route></Routes></Provider>)
 }

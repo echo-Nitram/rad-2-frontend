@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import { ENLACES } from '../data/enlaces.js'
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }
 export function useLocal(key, initial) {
   const [v, setV] = useState(() => read(key, initial))
@@ -24,6 +25,9 @@ export function Provider({ children }) {
   const [cart, setCart] = useLocal('cart', [])
   const [exps, setExps] = useLocal('exps', EJEMPLOS)
   const [seq, setSeq] = useLocal('seq', 593706)
+  const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
+  const [audit, setAudit] = useLocal('audit', [])
+  const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: 'funcionario.ejemplo', accion }, ...a].slice(0, 200))
   const addToCart = (item) => setCart((c) => [...c, { ...item, id: Date.now() + Math.random() }])
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
   const present = (items) => { // presenta y devuelve el número asignado
@@ -31,6 +35,6 @@ export function Provider({ children }) {
     setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—' })), ...e])
     return n
   }
-  return <Ctx.Provider value={{ cart, addToCart, removeFromCart, clearCart: () => setCart([]), exps, present }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ cart, addToCart, removeFromCart, clearCart: () => setCart([]), exps, present, enlaces, setEnlaces, audit, log }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)
