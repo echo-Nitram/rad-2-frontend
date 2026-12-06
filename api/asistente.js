@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     const i = b.info || {}
     const info = { ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80) }
     let acum = 0; const notas = (Array.isArray(b.notas) ? b.notas : []).map((n) => corto(n, 1500)).filter((n) => (acum += n.length) < 6000)
-    const key = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
+    const key = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN
     if (!key) return res.status(503).json({ error: 'sin credenciales del gateway' })
     const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({ model: MODELO, max_tokens: 500, temperature: 0.3, messages: [{ role: 'system', content: sistema(info, notas) }, ...msgs] }) })
