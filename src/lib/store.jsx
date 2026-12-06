@@ -34,25 +34,26 @@ const SEED = [
     { doc: YO.doc, nombre: 'Ana Pérez', perms: PLANTILLAS.Asistente, estado: 'Activo' }] },
 ]
 const AVISOS = [
-  { id: 'a1', ctx: 'e1', tag: 'Resolución', t: 'Resolución · expediente 000000', plazo: '9/12', estado: 'Sin abrir' },
-  { id: 'a2', ctx: 'e1', tag: 'Vista de forma', t: 'Vista de forma · AURORA', plazo: '8/12', estado: 'Sin abrir' },
-  { id: 'a3', ctx: 'e1', tag: 'Título disponible', t: 'Título disponible · LUMEN', plazo: '', estado: 'Notificada', por: 'Ana Pérez', fecha: '20/11/2026' },
-  { id: 'a4', ctx: 'personal', tag: 'Requerimiento', t: 'Requerimiento · Gestor de turnos', plazo: '15/12', estado: 'Sin abrir' },
+  { id: 'a1', ctx: 'e1', tag: 'Resolución', t: 'Resolución · 000002 · LUMEN', plazo: '9/12', estado: 'Sin abrir' },
+  { id: 'a2', ctx: 'e1', tag: 'Vista de forma', t: 'Vista de forma · 000001 · AURORA', plazo: '8/12', estado: 'Sin abrir' },
+  { id: 'a3', ctx: 'e1', tag: 'Título disponible', t: 'Título disponible · 000002 · LUMEN', plazo: '', estado: 'Notificada', por: 'Ana Pérez', fecha: '20/11/2026' },
+  { id: 'a4', ctx: 'personal', tag: 'Requerimiento', t: 'Requerimiento · 000003 · Gestor de turnos', plazo: '15/12', estado: 'Sin abrir' },
 ]
 const EJEMPLOS = [
-  { n: '000000', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12', ctx: 'e1' },
-  { n: '000000', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27', ctx: 'e1' },
-  { n: '000000', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—', ctx: 'personal' },
+  { n: '000001', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12', ctx: 'e1', pago: 'Acreditado' },
+  { n: '000002', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27', ctx: 'e1', pago: 'Acreditado' },
+  { n: '000003', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—', ctx: 'personal', pago: 'Sin costo' },
+  { n: '000004', t: 'NAVEGA', k: 'Marca denominativa', e: 'Presentado', p: '—', ctx: 'e2', pago: 'Acreditado' },
 ]
 export function Provider({ children }) {
   const [cart, setCart] = useLocal('cart2', [])
-  const [exps, setExps] = useLocal('exps2', EJEMPLOS)
+  const [exps, setExps] = useLocal('exps3', EJEMPLOS)
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
   const [niza, setNiza] = useLocal('niza', NIZA_DEF)
   const [avisos, setAvisos] = useLocal('avisos', AVISOS)
   const [audit, setAudit] = useLocal('audit', [])
-  const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: 'funcionario.ejemplo', accion }, ...a].slice(0, 200))
+  const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); return r ? 'funcionario · ' + r : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 200))
   const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
   const [ctx0, setCtx] = useLocal('ctx', 'personal')
   const misEstudios = estudios.filter((e) => e.estado === 'Aprobado' && e.miembros.some((m) => m.doc === YO.doc && m.estado === 'Activo'))
@@ -63,9 +64,9 @@ export function Provider({ children }) {
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
   const present = (items) => { // presenta y devuelve el número asignado
     const n = String(seq); setSeq(seq + 1)
-    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx })), ...e])
+    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo' })), ...e])
     return n
   }
-  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

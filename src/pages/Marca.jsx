@@ -55,7 +55,8 @@ export default function Marca() {
   ]
   const finish = () => { if (!f.nombre || !f.clases.length) { alert('Falta la denominación o al menos una clase.'); return }
     addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', lineas }); clearDraft(dk); nav('/carrito') }
-  return (<div className="narrow stack">
-    <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} />
+  return (<div className="split">
+    <div className="stack">
+    <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} /></div>
     <Assistant actions={[{ label: 'Completar con mis datos', run: () => { const t = titulares[0]; if (!t) return 'No encontré titulares anteriores en IPAS para este contexto.'; setF((x) => ({ ...x, ...t })); return `Listo: completé el titular con ${t.titular}, tomado de IPAS. Revisá y corregí lo que haga falta.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [9, 39] })); return 'Marqué la clase 9 (software) y la 39 (viajes) para una aplicación de reservas. Sacalas si no aplican.' } }]} /></div>)
 }

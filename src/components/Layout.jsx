@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useStore } from '../lib/store.jsx'
 export default function Layout() {
   const { cart, enlaces, ctx, setCtx, misEstudios } = useStore()
-  const nav = [['/inicio', 'Inicio'], ['/avisos', 'Avisos'], ['/plazos', 'Plazos'], ['/carrito', `Carrito (${cart.length})`], ['/estudio', 'Estudios'], ['/admin', 'Admin DNPI']]
+  const nav = [['/inicio', 'Inicio'], ['/avisos', 'Avisos'], ['/plazos', 'Plazos'], ['/carrito', `Carrito (${cart.length})`], ['/estudio', 'Estudios']]
   return (<>
     <header className="top"><Link to="/inicio" className="brand">RAD · DNPI <small>(maqueta)</small></Link><span className="lang">ES | EN</span></header>
     <div className={'ctxbar ' + (ctx === 'personal' ? '' : 'est')}><label>Actuando como&nbsp;
@@ -12,7 +12,7 @@ export default function Layout() {
     <nav className="tabs">{nav.map(([to, t]) => <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>
     <main className="page" key={ctx}><Outlet /></main>
     <footer className="foot"><strong>Enlaces de interés</strong>
-      <div>{enlaces.slice(0, 2).map((e) => <a key={e.u} href={e.u} target="_blank" rel="noreferrer">{e.t}</a>)}<Link to="/enlaces">Ver todos</Link></div>
+      <div>{enlaces.slice(0, 2).map((e) => <a key={e.u} href={e.u} target="_blank" rel="noreferrer">{e.t}</a>)}<Link to="/enlaces">Ver todos</Link><Link to="/admin">Acceso funcionarios</Link></div>
       <small>Maqueta con datos de ejemplo. No presenta trámites reales.</small></footer>
   </>)
 }

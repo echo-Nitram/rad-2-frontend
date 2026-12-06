@@ -1,56 +1,64 @@
 import React, { useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { useStore, useLocal } from '../lib/store.jsx'
 import Conocimiento from './Conocimiento.jsx'
-import { TASAS, UI_VALOR, UI_FECHA, pesos, fmt, fmtUI } from '../data/tasas.js'
+import { TASAS, UI_VALOR, UI_FECHA, fmt, fmtUI } from '../data/tasas.js'
 
-const PRES = [
-  { n: '000001', t: 'AURORA', k: 'Marca mixta', e: 'Presentado', est: 'Estudio Ejemplo', pago: 'Acreditado' },
-  { n: '000002', t: 'NAVEGA', k: 'Marca denominativa', e: 'En examen de forma', est: 'Ejemplo S.A.', pago: 'Acreditado' },
-  { n: '000003', t: 'Gestor de turnos', k: 'Software', e: 'Presentado', est: 'Ejemplo S.A.', pago: 'Sin costo' },
-  { n: '000004', t: 'Cambio de domicilio', k: 'Escrito', e: 'Presentado', est: 'Estudio Ejemplo', pago: 'Acreditado' },
-]
+const ROLES = ['Administrador', 'Examinador', 'Editor del asistente']
+const EX = ['Administrador', 'Examinador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
+const SECC = [['', 'Panel', null], ['presentaciones', 'Presentaciones', EX], ['notificaciones', 'Notificaciones', EX], ['tasas', 'Tasas y U.I.', AD], ['niza', 'Niza', ED], ['conocimiento', 'Asistente', ED], ['enlaces', 'Enlaces', ED], ['usuarios', 'Estudios y usuarios', AD], ['auditoria', 'Auditoría', AD]]
 const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado']
-const Nav = () => (<nav className="tabs" style={{ margin: '0 -16px 14px' }}>
-  {[['', 'Panel'], ['presentaciones', 'Presentaciones'], ['notificaciones', 'Notificaciones'], ['tasas', 'Tasas y U.I.'], ['niza', 'Niza'], ['conocimiento', 'Asistente'], ['enlaces', 'Enlaces'], ['usuarios', 'Estudios y usuarios'], ['auditoria', 'Auditoría']]
-    .map(([to, t]) => <NavLink key={to} end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>)
+const addBiz = (n) => { const d = new Date(); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++ } return d.toLocaleDateString('es-UY', { day: 'numeric', month: 'numeric' }) }
+const dueno = (ctx, estudios) => (ctx === 'personal' ? 'Cuenta personal' : estudios.find((x) => x.id === ctx)?.nombre || ctx)
+
+function Ingreso({ onLogin }) {
+  return (<div className="narrow stack" style={{ paddingTop: 24 }}><h1>Administración DNPI</h1><p>Acceso para funcionarios.</p>
+    <section className="card stack"><b>Ingresar con ID Uruguay</b><div className="muted small">En el sistema real el rol viene asignado a cada funcionario. En la maqueta elegí con cuál probar:</div>
+      {ROLES.map((r) => <button key={r} className="btn" onClick={() => onLogin(r)}>Ingresar como {r}</button>)}</section>
+    <Link to="/" className="lnk">← Volver al RAD</Link></div>)
+}
 
 function Panel() {
-  const [p] = useLocal('pres', PRES)
-  const c = (e) => p.filter((x) => x.e === e).length
-  return (<div className="stack"><h1>Panel de funcionarios</h1><div className="muted">Maqueta: sin control de acceso. En el sistema real se ingresa con ID Uruguay y un rol asignado.</div>
-    <div className="row wrap">{[['Para examinar', c('Presentado')], ['En examen de forma', c('En examen de forma')], ['Con vista de forma', c('Vista de forma')]].map(([a, b]) => <div key={a} className="card grow"><div className="muted">{a}</div><div className="huge">{b}</div></div>)}</div>
-    <div className="card"><b>U.I. vigente</b><div className="muted">{UI_VALOR} al {UI_FECHA}. Todas las tasas se recalculan con este valor.</div></div></div>)
+  const { allExps, allAvisos, estudios } = useStore()
+  const c = (e) => allExps.filter((x) => x.e === e).length
+  return (<div className="stack"><h1>Panel de funcionarios</h1>
+    <div className="row wrap">{[['Para examinar', c('Presentado')], ['En examen de forma', c('En examen de forma')], ['Con vista de forma', c('Vista de forma')], ['Avisos sin abrir', allAvisos.filter((a) => a.estado === 'Sin abrir').length], ['Estudios por aprobar', estudios.filter((e) => e.estado === 'Pendiente').length]].map(([a, b]) => <div key={a} className="card grow"><div className="muted">{a}</div><div className="huge">{b}</div></div>)}</div>
+    <div className="card"><b>U.I. vigente</b><div className="muted">{String(UI_VALOR).replace('.', ',')} al {UI_FECHA}. Todas las tasas se recalculan con este valor.</div></div></div>)
 }
 
 function Presentaciones() {
-  const { log } = useStore()
-  const [p, setP] = useLocal('pres', PRES); const [f, setF] = useState('Todos'); const [sel, setSel] = useState(null); const [poder, setPoder] = useState(false)
-  const list = p.filter((x) => f === 'Todos' || x.e === f)
-  if (sel) { const x = p.find((y) => y.n === sel)
+  const { allExps, setAllExps, allAvisos, setAvisos, estudios, log } = useStore()
+  const [f, setF] = useState('Todos'); const [sel, setSel] = useState(null); const [poder, setPoder] = useState(false)
+  const list = allExps.filter((x) => f === 'Todos' || x.e === f)
+  const cambiar = (x, e) => { if (e === x.e) return
+    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, e } : y)))
+    setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: e === 'Vista de forma' ? 'Vista de forma' : 'Cambio de estado', t: `${e} · ${x.n} · ${x.t}`, plazo: e === 'Vista de forma' ? addBiz(3) : '', estado: 'Sin abrir' }, ...allAvisos])
+    log(`Expediente ${x.n}: estado a "${e}" (se avisó al titular)`) }
+  if (sel) { const x = allExps.find((y) => y.n === sel)
     return (<div className="stack"><button className="lnk btnlink" onClick={() => setSel(null)}>← Volver a la bandeja</button>
-      <section className="card stack"><h1>{x.n} · {x.t}</h1><div className="muted">{x.k} · {x.est}</div>
+      <section className="card stack"><h1>{x.n} · {x.t}</h1><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div>
         <div className="row between"><span className="muted">Pago</span><b>{x.pago}</b></div>
         <label className="chk"><input type="checkbox" checked={poder} onChange={(e) => setPoder(e.target.checked)} /> Poder controlado a mano</label>
-        <label className="lbl">Estado<select value={x.e} onChange={(e) => { setP(p.map((y) => (y.n === x.n ? { ...y, e: e.target.value } : y))); log(`Expediente ${x.n}: estado a "${e.target.value}"`) }} style={{ height: 48 }}>{ESTADOS.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <div className="muted small">Al cambiar el estado se avisa al titular en su panel y por correo.</div></section></div>) }
+        <label className="lbl">Estado<select value={x.e} onChange={(e) => cambiar(x, e.target.value)} style={{ height: 48 }}>{[...new Set([x.e, ...ESTADOS])].map((s) => <option key={s}>{s}</option>)}</select></label>
+        <div className="muted small">Al cambiar el estado el titular recibe un aviso en su panel (y por correo en el sistema real).</div></section></div>) }
   return (<div className="stack"><h1>Presentaciones</h1>
     <div className="row wrap">{['Todos', ...ESTADOS].map((s) => <button key={s} className={'chip ' + (f === s ? 'sel' : '')} onClick={() => setF(s)}>{s}</button>)}</div>
-    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => { setSel(x.n); setPoder(false) }}><div><b>{x.n} · {x.t}</b><div className="muted">{x.k} · {x.est}</div></div><div className="muted">{x.e}</div></button>)}</div>)
+    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => { setSel(x.n); setPoder(false) }}><div><b>{x.n} · {x.t}</b><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div></div><div className="muted">{x.e}</div></button>)}</div>)
 }
 
 function Notificaciones() {
-  const { log } = useStore(); const [l, setL] = useLocal('notif', [{ n: '000002', t: 'Vista de forma', plazo: 3, e: 'Sin abrir' }])
-  const [exp, setExp] = useState(''); const [tipo, setTipo] = useState('Vista de forma'); const [pres, setPres] = useState(false)
-  const emitir = (e) => { e.preventDefault(); if (!exp) return; setL([{ n: exp, t: tipo, plazo: pres ? 6 : 3, e: 'Sin abrir' }, ...l]); log(`Notificación "${tipo}" emitida al expediente ${exp}`); setExp('') }
+  const { allExps, allAvisos, setAvisos, estudios, log } = useStore()
+  const [exp, setExp] = useState(''); const [tipo, setTipo] = useState('Vista de forma'); const [pres, setPres] = useState(false); const [err, setErr] = useState('')
+  const emitir = (e) => { e.preventDefault(); const x = allExps.find((y) => y.n === exp.trim()); if (!x) { setErr('No existe ese expediente. Probá con un número de la bandeja de Presentaciones.'); return }
+    setErr(''); setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: tipo, t: `${tipo} · ${x.n} · ${x.t}`, plazo: addBiz(pres ? 6 : 3), estado: 'Sin abrir' }, ...allAvisos]); log(`Notificación "${tipo}" emitida al expediente ${x.n}`); setExp('') }
   return (<div className="stack"><h1>Notificaciones</h1><div className="soft small">Cada notificación queda dirigida al estudio (o al usuario, si es personal). Se da por hecha cuando cualquier persona con permiso Notificarse la abre, o al vencer el plazo; el responsable del estudio recibe además un correo.</div>
     <form className="card stack" onSubmit={emitir}><b>Emitir notificación</b>
-      <input aria-label="Número de expediente" placeholder="Número de expediente" value={exp} onChange={(e) => setExp(e.target.value)} />
+      <input aria-label="Número de expediente" placeholder="Número de expediente (ej. 000001)" value={exp} onChange={(e) => setExp(e.target.value)} />
       <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ height: 48 }}><option>Vista de forma</option><option>Resolución</option><option>Requerimiento</option></select>
       <label className="chk"><input type="checkbox" checked={pres} onChange={(e) => setPres(e.target.checked)} /> Notificación presencial (6 días hábiles; si no, 3)</label>
-      <button className="btn">Emitir</button></form>
-    {l.map((x, i) => <div key={i} className="card row between"><div><b>{x.n} · {x.t}</b><div className="muted">Se da por notificada al abrirla o a los {x.plazo} días hábiles</div></div>
-      <button className={'chip ' + (x.e === 'Notificada' ? 'sel' : '')} style={{ width: 'auto' }} onClick={() => setL(l.map((y, j) => (j === i ? { ...y, e: 'Notificada' } : y)))}>{x.e}</button></div>)}</div>)
+      {err && <div className="warn card small">{err}</div>}<button className="btn">Emitir</button></form>
+    {allAvisos.map((a) => <div key={a.id} className="card row between"><div><b>{a.t}</b><div className="muted">{dueno(a.ctx, estudios)}{a.plazo ? ` · se da por notificada el ${a.plazo}` : ''}</div></div>
+      <span className={'chip ' + (a.estado === 'Notificada' ? 'selsoft' : '')} style={{ width: 'auto' }}>{a.estado === 'Notificada' ? `Abierta${a.por ? ' por ' + a.por : ''}` : 'Sin abrir'}</span></div>)}</div>)
 }
 
 function Tasas() {
@@ -84,17 +92,16 @@ function Enlaces() {
 function Usuarios() {
   const { estudios, setEstudios, log } = useStore()
   const set = (id, estado) => { const e = estudios.find((x) => x.id === id); setEstudios(estudios.map((x) => (x.id === id ? { ...x, estado } : x))); log(`Estudio "${e.nombre}": ${estado}`) }
-  const F = [['Ana Torres', 'Administradora'], ['Luis Vega', 'Editor del asistente'], ['Marta Gil', 'Examinadora']]
-  const col = { Pendiente: 'warn', Aprobado: '', Rechazado: '', Suspendido: '' }
+  const F = [['Ana Torres', 'Administrador'], ['Luis Vega', 'Editor del asistente'], ['Marta Gil', 'Examinador']]
   return (<div className="stack"><h1>Estudios y usuarios</h1><h2>Solicitudes y estudios</h2>
     <div className="muted">Un usuario pide ser estudio desde su cuenta. Acá lo aprobás o rechazás; recién entonces el responsable puede sumar colaboradores.</div>
     {[...estudios].sort((a, b) => (a.estado === 'Pendiente' ? -1 : 1) - (b.estado === 'Pendiente' ? -1 : 1)).map((e) => (
-      <section key={e.id} className={'card stack ' + col[e.estado]}><div className="row between wrap"><div><b>{e.nombre}</b><div className="muted">RUT {e.rut} · agente Nº {e.agente || '—'} · {e.miembros.filter((m) => m.estado === 'Activo').length} usuario(s) activo(s)</div></div><b>{e.estado}</b></div>
+      <section key={e.id} className={'card stack ' + (e.estado === 'Pendiente' ? 'warn' : '')}><div className="row between wrap"><div><b>{e.nombre}</b><div className="muted">RUT {e.rut} · agente Nº {e.agente || '—'} · {e.miembros.filter((m) => m.estado === 'Activo').length} usuario(s) activo(s)</div></div><b>{e.estado}</b></div>
         {e.estado === 'Pendiente' && <div className="row"><button className="btn" onClick={() => set(e.id, 'Aprobado')}>Aprobar</button><button className="btn2" onClick={() => set(e.id, 'Rechazado')}>Rechazar</button></div>}
         {e.estado === 'Aprobado' && <button className="btn2" onClick={() => set(e.id, 'Suspendido')}>Suspender</button>}
         {(e.estado === 'Suspendido' || e.estado === 'Rechazado') && <button className="btn2" onClick={() => set(e.id, 'Aprobado')}>Aprobar de nuevo</button>}</section>))}
     <h2>Funcionarios y roles</h2>{F.map(([n, r]) => <div key={n} className="card row between"><b>{n}</b><span className="muted">{r}</span></div>)}
-    <div className="muted small">En el sistema real, dar de alta funcionarios y asignarles rol (administrador, examinador, editor del asistente) se hace acá, también con ID Uruguay.</div></div>)
+    <div className="muted small">Roles: Administrador (todo), Examinador (presentaciones y notificaciones), Editor del asistente (conocimiento, Niza y enlaces). En el sistema real se asignan acá, con ID Uruguay.</div></div>)
 }
 
 function Auditoria() {
@@ -104,6 +111,16 @@ function Auditoria() {
     {audit.map((a, i) => <div key={i} className="card"><div className="muted small">{new Date(a.t).toLocaleString('es-UY')} · {a.u}</div><div>{a.accion}</div></div>)}</div>)
 }
 
+const Sin = () => <div className="card warn">Tu rol no tiene acceso a esta sección.</div>
+
 export default function Admin() {
-  return (<div><Nav /><Routes><Route index element={<Panel />} /><Route path="presentaciones" element={<Presentaciones />} /><Route path="notificaciones" element={<Notificaciones />} /><Route path="tasas" element={<Tasas />} /><Route path="niza" element={<Niza />} /><Route path="conocimiento" element={<Conocimiento />} /><Route path="enlaces" element={<Enlaces />} /><Route path="usuarios" element={<Usuarios />} /><Route path="auditoria" element={<Auditoria />} /></Routes></div>)
+  const [rol, setRol] = useLocal('adminRole', null); const { log } = useStore()
+  if (!rol) return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span></header><main className="page"><Ingreso onLogin={(r) => { setRol(r); log('Ingreso al área de administración como ' + r) }} /></main></>)
+  const ok = SECC.filter(([, , r]) => !r || r.includes(rol)); const G = (k, el) => (ok.some(([x]) => x === k) ? el : <Sin />)
+  return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span><span className="lang">{rol} · <button className="btnlink" onClick={() => setRol(null)}>Salir</button></span></header>
+    <nav className="tabs">{ok.map(([to, t]) => <NavLink key={to} end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>
+    <main className="page"><Routes><Route index element={<Panel />} />
+      <Route path="presentaciones" element={G('presentaciones', <Presentaciones />)} /><Route path="notificaciones" element={G('notificaciones', <Notificaciones />)} />
+      <Route path="tasas" element={G('tasas', <Tasas />)} /><Route path="niza" element={G('niza', <Niza />)} /><Route path="conocimiento" element={G('conocimiento', <Conocimiento />)} />
+      <Route path="enlaces" element={G('enlaces', <Enlaces />)} /><Route path="usuarios" element={G('usuarios', <Usuarios />)} /><Route path="auditoria" element={G('auditoria', <Auditoria />)} /></Routes></main></>)
 }

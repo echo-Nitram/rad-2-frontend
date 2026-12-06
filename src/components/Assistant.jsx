@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { responder } from '../data/conocimiento.js'
 export default function Assistant({ actions = [], hint }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches)
   const [on, setOn] = useState(true)
   const [inp, setInp] = useState('')
   const [msgs, setMsgs] = useState([{ r: 'a', t: 'Hola Ana. Conozco tu cuenta, tus titulares guardados y las tasas vigentes. ¿Completo datos o te ayudo con las clases?' }])
   const say = (t) => { if (!t.trim()) return; setMsgs((m) => [...m, { r: 'u', t }, { r: 'a', t: responder(t) }]); setInp('') }
   const run = (a) => { const t = a.run(); setMsgs((m) => [...m, { r: 'a', t }]) }
-  return (<section className="card nopad">
+  return (<section className="card nopad side">
     <button className="asist" onClick={() => setOpen(!open)}><span>Asistente</span><span>{open ? 'Cerrar ▲' : 'Abrir ▼'}</span></button>
     {open && <div className="stack pad">
       <label className="chk"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Usar el asistente en esta solicitud</label>
