@@ -28,3 +28,8 @@ a{color:#0b4a8f;text-decoration:none}h1{margin:0;font-size:24px}h2{margin:8px 0 
 
 .nums{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.num{min-height:48px;border:1px solid #0b4a8f;background:#fff;color:#0b4a8f;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}.num.on{background:#0b4a8f;color:#fff}
 .descp{border:1px solid #8a96a8;border-radius:8px;background:#fff;padding:8px 12px}.descp span{display:block;font-weight:700;color:#0b4a8f;margin-bottom:4px}.descp textarea{border:0;padding:0;height:auto;min-height:110px}
+
+.chatbox{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.typing{display:flex;gap:4px;width:56px;align-items:center}.typing i{width:8px;height:8px;border-radius:50%;background:#8a96a8;animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.chip.sm2{min-height:34px;padding:4px 10px;font-size:13px;width:auto}
