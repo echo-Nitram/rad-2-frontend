@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     const sys = sistema(info, notas); let r, j, t
     if (process.env.ANTHROPIC_API_KEY) { // directo a la API de Anthropic
       const m = process.env.ASISTENTE_MODEL_ANTHROPIC || 'claude-haiku-5-5'
-      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: m, max_tokens: 500, system: sys, messages: msgs }) })
+      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: m, max_tokens: 1500, thinking: { type: 'disabled' }, system: sys, messages: msgs }) })
       if (!r.ok) return res.status(502).json({ error: 'anthropic ' + r.status, detalle: corto(await r.text(), 300) })
       j = await r.json(); t = j.content?.map((c) => c.text || '').join('')
       var modelo = m
