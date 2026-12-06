@@ -30,7 +30,7 @@ export default function Assistant() {
   const responderCon = (r) => { setBusy(true); T(() => mostrar(r), 500 + Math.min(r.t.length * 4, 600)) }
   const say = async (t) => { if (!t.trim() || busy) return; const hist = [...msgs.filter((m) => m.r && m.full !== undefined || m.r === 'u').map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.full ?? m.t })), { role: 'user', content: t }]
     setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); setBusy(true)
-    const r = await preguntar(hist, { ...info, niza: st.niza?.version }); mostrar({ r: 'a', ...r }) }
+    const r = await preguntar(hist, { ...info, niza: st.niza?.version, descuentos: (() => { const d = st.descuentos?.find((x) => x.id === 'pyme'); return d?.activo ? `Hoy: ${d.pct}% para mipyme con certificado vigente, en: ${Object.keys(d.aplica).filter((k) => d.aplica[k]).join(', ')}.` : 'Hoy no hay descuentos activos.' })() }); mostrar({ r: 'a', ...r }) }
   const run = (a) => { if (busy) return; setMsgs((m) => [...m, { r: 'u', t: a.label }]); responderCon({ r: 'a', t: a.run() }) }
   const addC = (n) => { onClase?.(n); setMsgs((m) => [...m, { r: 'a', t: `Listo, agregué la clase ${n}. Elegí las opciones que apliquen en el paso de clases.`, done: true }]) }
   return (<section className="card nopad side">

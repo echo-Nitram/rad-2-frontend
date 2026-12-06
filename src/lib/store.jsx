@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { ENLACES } from '../data/enlaces.js'
+import { DESC_DEF } from '../data/tasas.js'
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }
 export function useLocal(key, initial) {
   const [v, setV] = useState(() => read(key, initial))
@@ -60,6 +61,7 @@ export function Provider({ children }) {
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
   const [niza, setNiza] = useLocal('niza2', NIZA_DEF)
+  const [descuentos, setDescuentos] = useLocal('descuentos_v1', DESC_DEF)
   const [sistemas, setSistemas] = useLocal('sistemas_v1', SIS_DEF)
   const [incidentes, setIncidentes] = useLocal('incidentes_v1', [])
   const cambiarSistema = (id, estado, nota, publicar) => { const s0 = sistemas.find((x) => x.id === id); if (!s0) return; const ahora = new Date().toISOString()
@@ -83,6 +85,6 @@ export function Provider({ children }) {
     setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo' })), ...e])
     return n
   }
-  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

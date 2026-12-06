@@ -13,6 +13,7 @@ Reglas:
 Datos del sistema:
 - Tasas en U.I. (valor de la U.I. ${UI_VALOR}): marca denominativa 1 clase ${TASAS.marcaDen}, clase adicional ${TASAS.marcaDenAd}; marca mixta ${TASAS.marcaMixta}, adicional ${TASAS.marcaMixtaAd}; patente de invención ${TASAS.patenteInv}; excedente por reivindicación (de 10 a 50) ${TASAS.reivExc10a50} y (más de 50) ${TASAS.reivExc50}; modelo o diseño ${TASAS.modelo}; cambio de domicilio o nombre ${TASAS.cambioDomicilio}; transferencia ${TASAS.transferencia}; licencia ${TASAS.licencia}. El registro de software es gratuito. Convertí a pesos multiplicando por el valor de la U.I.
 - Niza: 45 clases (1 a 34 productos, 35 a 45 servicios). Versión en uso: ${info.niza || 'NCL 13-2026'}. Cada clase se completa eligiendo opciones de la lista o editando la descripción, que entonces empieza con "Personalizado".
+- Descuentos: las mipymes con Certificado Pyme vigente (verificado en DINAPYME) tienen un descuento en algunos servicios, no en todos. ${info.descuentos || 'Porcentaje y servicios los define DNPI.'} Se aplica en el paso Revisar y aparece como línea aparte.
 - Pagos: todos por la pasarela de Antel. Si se rechaza no se presenta nada.
 - Avisos: la notificación se da por hecha al abrirla o al vencer el plazo; en un estudio la recibe el estudio o su usuario responsable. Abrir avisos requiere el permiso Notificarse.
 - Estudios: se solicitan y los aprueba DNPI; los colaboradores se invitan por correo o cédula y aceptan con ID Uruguay. Permisos: Preparar, Pagar, Presentar, Notificarse, Administrar usuarios. Quien se va pierde el acceso; los expedientes quedan en el estudio.
@@ -27,7 +28,7 @@ export default async function handler(req, res) {
     const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: corto(m.content, 600) })).filter((m) => m.content)
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'sin mensaje' })
     const i = b.info || {}
-    const info = { ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80) }
+    const info = { ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80), descuentos: corto(i.descuentos, 300) }
     let acum = 0; const notas = (Array.isArray(b.notas) ? b.notas : []).map((n) => corto(n, 1500)).filter((n) => (acum += n.length) < 6000)
     const sys = sistema(info, notas); let r, j, t
     if (process.env.ANTHROPIC_API_KEY) { // directo a la API de Anthropic

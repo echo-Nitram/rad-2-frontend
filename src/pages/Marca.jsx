@@ -5,10 +5,11 @@ import { useAcciones } from '../lib/asist.js'
 import ClasesPicker from '../components/ClasesPicker.jsx'
 import { NIZA, descripcion, vacia } from '../data/niza.js'
 import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO } from '../lib/store.jsx'
-import { lineasMarca, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
-const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], agente: 'titular', agenteNum: '', prio: '' }
+import { lineasMarca, conDescuento, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
+import DescuentoPyme from '../components/DescuentoPyme.jsx'
+const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], pyme: null, agente: 'titular', agenteNum: '', prio: '' }
 export default function Marca() {
-  const { addToCart, ctx, ctxEstudio, niza } = useStore(); const nav = useNavigate()
+  const { addToCart, ctx, ctxEstudio, niza, descuentos } = useStore(); const nav = useNavigate()
   const dk = 'marca:' + ctx; const d0 = loadDraft(dk)
   const [titulares, setTitulares] = useLocal('titulares:' + ctx, [])
   const CAMPOS = ['titular', 'doc', 'email', 'tel', 'pais', 'dir', 'depto', 'cp']
@@ -19,7 +20,7 @@ export default function Marca() {
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
-  const lineas = lineasMarca(f.mixta, f.clases.length)
+  const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.pyme, descuentos)
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', body: <>
       <button className="btn" onClick={() => setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email }))}>El titular soy yo ({YO.nombre})</button>
@@ -49,6 +50,7 @@ export default function Marca() {
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
       {[['Titular', f.titular || '—'], ['Marca', f.nombre || '—'], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.agente === 'estudio' ? ctxEstudio.nombre : f.agente === 'otro' ? 'Agente Nº ' + (f.agenteNum || '—') : (ctx === 'personal' ? 'Yo' : 'El titular')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
+      <DescuentoPyme doc={f.doc} value={f.pyme} onChange={(v) => setF((x) => ({ ...x, pyme: v }))} lineas={base} />
       {lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$ {fmt(pesos(l.ui))}</span></div>)}
       {err && <div className="warn card small">{err}</div>}
       <Total>$ {fmt(totalPesos(lineas))}</Total></> },

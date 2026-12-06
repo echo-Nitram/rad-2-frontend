@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { useStore, useLocal } from '../lib/store.jsx'
 import Conocimiento from './Conocimiento.jsx'
-import { TASAS, UI_VALOR, UI_FECHA, fmt, fmtUI } from '../data/tasas.js'
+import { TASAS, UI_VALOR, UI_FECHA, fmt, fmtUI, SERVICIOS } from '../data/tasas.js'
 
 const ROLES = ['Administrador', 'Examinador', 'Editor del asistente']
 const EX = ['Administrador', 'Examinador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
@@ -66,12 +66,24 @@ function Notificaciones() {
       <span className={'chip ' + (a.estado === 'Notificada' ? 'selsoft' : '')} style={{ width: 'auto' }}>{a.estado === 'Notificada' ? `Abierta${a.por ? ' por ' + a.por : ''}` : 'Sin abrir'}</span></div>)}</div>)
 }
 
+function Descuentos() {
+  const { descuentos, setDescuentos, log } = useStore(); const r = descuentos.find((x) => x.id === 'pyme')
+  const up = (patch, msg) => { setDescuentos(descuentos.map((x) => (x.id === 'pyme' ? { ...x, ...patch } : x))); log('Descuento mipyme: ' + msg) }
+  return (<section className="card stack"><h2>Descuentos</h2>
+    <div className="muted small">Algunos servicios tienen descuento y otros no. Acá definís el porcentaje y a qué servicios aplica. Los servicios y porcentajes de abajo son de ejemplo hasta confirmarlos con la normativa.</div>
+    <label className="chk"><input type="checkbox" checked={r.activo} onChange={(e) => up({ activo: e.target.checked }, e.target.checked ? 'activado' : 'desactivado')} /> <b>{r.nombre}</b> (requiere Certificado Pyme vigente de DINAPYME)</label>
+    <label className="lbl">Porcentaje de descuento<input type="number" min="0" max="100" value={r.pct} onChange={(e) => setDescuentos(descuentos.map((x) => (x.id === 'pyme' ? { ...x, pct: Math.max(0, Math.min(100, +e.target.value || 0)) } : x)))} onBlur={() => log('Descuento mipyme: ' + r.pct + '%')} /></label>
+    <b>Servicios con descuento</b>
+    {SERVICIOS.map(([k, n]) => <label key={k} className="chk"><input type="checkbox" checked={!!r.aplica[k]} onChange={(e) => up({ aplica: { ...r.aplica, [k]: e.target.checked } }, n + (e.target.checked ? ' incluido' : ' excluido'))} /> {n}</label>)}</section>)
+}
+
 function Tasas() {
   const [ui, setUi] = useState(UI_VALOR)
   const R = [['Marca denominativa, 1 clase', TASAS.marcaDen], ['Clase adicional (denominativa)', TASAS.marcaDenAd], ['Marca mixta, 1 clase', TASAS.marcaMixta], ['Clase adicional (mixta)', TASAS.marcaMixtaAd], ['Patente de invención', TASAS.patenteInv], ['Modelo de utilidad o diseño', TASAS.modelo], ['Transferencia, 1 clase', TASAS.transferencia]]
   return (<div className="stack"><h1>Tasas y U.I.</h1><div className="muted">Las tasas se guardan en U.I. y vienen de SPO. Acá se ve cómo quedan en pesos con el valor vigente (solo lectura en esta maqueta).</div>
     <label className="lbl">Probar con otro valor de U.I.<input type="number" step="0.0001" value={ui} onChange={(e) => setUi(parseFloat(e.target.value) || 0)} /></label>
     {R.map(([n, u]) => <div key={n} className="card row between"><div><b>{n}</b><div className="muted">{fmtUI(u)}</div></div><b>$ {fmt(Math.round(u * ui * 100) / 100)}</b></div>)}
+    <Descuentos />
     <div className="warn card small">Pendiente de corregir en SPO: el concepto 61 figura con 1569,44382 U.I. y debería ser 1569,44982.</div></div>)
 }
 
