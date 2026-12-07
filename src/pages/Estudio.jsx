@@ -4,10 +4,10 @@ import PoderCampos, { poderError, venceEl } from '../components/PoderCampos.jsx'
 import { useStore, YO, PERMS, PLANTILLAS } from '../lib/store.jsx'
 
 function Solicitar() {
-  const { estudios, setEstudios } = useStore()
+  const { estudios, setEstudios, perfil } = useStore()
   const [f, setF] = useState({ nombre: '', rut: '', agente: '' }); const [ok, setOk] = useState(false)
   const enviar = (e) => { e.preventDefault(); if (!f.nombre || !f.rut) return
-    setEstudios([...estudios, { id: 'e' + Date.now(), ...f, estado: 'Pendiente', solicitante: YO.doc, miembros: [{ doc: YO.doc, nombre: YO.nombre, perms: PLANTILLAS.Responsable, estado: 'Activo' }] }]); setOk(true); setF({ nombre: '', rut: '', agente: '' }) }
+    setEstudios([...estudios, { id: 'e' + Date.now(), ...f, estado: 'Pendiente', solicitante: YO.doc, miembros: [{ doc: YO.doc, nombre: perfil.nombre || YO.nombre, perms: PLANTILLAS.Responsable, estado: 'Activo' }] }]); setOk(true); setF({ nombre: '', rut: '', agente: '' }) }
   return (<form className="card stack" onSubmit={enviar}><h2>Solicitar alta como estudio</h2>
     <div className="muted">Quedás como responsable. DNPI revisa la solicitud y, al aprobarla, se habilita la gestión de colaboradores.</div>
     <label className="lbl">Nombre del estudio<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>
@@ -18,7 +18,7 @@ function Solicitar() {
 }
 
 function DatosEstudio() {
-  const { estudios, setEstudios, ctxEstudio: e, perm } = useStore(); const puedeAdm = perm('admin')
+  const { estudios, setEstudios, ctxEstudio: e, perm, perfil, quien } = useStore(); const puedeAdm = perm('admin')
   const d = e.datos || {}; const poderes = d.poderes || []
   const [n, setN] = useState({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); const [msg, setMsg] = useState('')
   const guardar = (patch) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, datos: { ...(x.datos || {}), ...patch } } : x)))
@@ -46,7 +46,7 @@ function DatosEstudio() {
 }
 
 function Miembros() {
-  const { estudios, setEstudios, ctxEstudio: e, perm } = useStore()
+  const { estudios, setEstudios, ctxEstudio: e, perm, perfil, quien } = useStore()
   const [inv, setInv] = useState(''); const [nom, setNom] = useState(''); const [pl, setPl] = useState('Asistente'); const [msg, setMsg] = useState('')
   const puedeAdm = perm('admin')
   const upd = (fn) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, miembros: fn(x.miembros) } : x)))
@@ -61,7 +61,7 @@ function Miembros() {
     <div className="muted">Cada persona ingresa con su propio ID Uruguay y elige si actúa a título personal o por este estudio.{!puedeAdm && ' Solo quien tiene "Administrar usuarios" puede modificar esta lista.'}</div>
     {msg && <div className="warn card small">{msg}</div>}
     <div className="muted small">Si alguien deja el estudio, pierde el acceso pero los expedientes quedan con el estudio.</div>
-    {e.miembros.map((m) => (<section key={m.doc} className="card stack"><div className="row between wrap"><div><b>{m.nombre}{m.doc === YO.doc && ' (vos)'}</b><div className="muted">{m.doc}</div></div>
+    {e.miembros.map((m) => (<section key={m.doc} className="card stack"><div className="row between wrap"><div><b>{quien(m.nombre)}{m.doc === YO.doc && ' (vos)'}</b><div className="muted">{m.doc === YO.doc ? (perfil.doc || m.doc) : m.doc}</div></div>
       <span className={'chip ' + (m.estado === 'Activo' ? 'selsoft' : '')} style={{ width: 'auto' }}>{m.estado === 'Activo' ? 'Activo' : 'Invitación pendiente'}</span></div>
       <div className="row wrap">{PERMS.map(([k, t]) => <button key={k} disabled={!puedeAdm} className={'chip ' + (m.perms[k] ? 'sel' : '')} onClick={() => tg(m, k)}>{m.perms[k] ? '✓' : '+'} {t}</button>)}</div>
       {puedeAdm && <div className="row wrap">

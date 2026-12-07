@@ -93,7 +93,7 @@ export default async function handler(req, res) {
     t = t || ''
     if (!t && !acciones.length) return res.status(502).json({ error: 'respuesta vacía', detalle: corto(JSON.stringify(j), 400) })
     const clases = [...t.matchAll(/\[\[clase:(\d{1,2})\]\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= 45).slice(0, 3)
-    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, acciones: acciones.length ? acciones : undefined, src: 'Asistente con IA (' + modelo + ')' + (ext.length ? ' · Guía de examen 2024, p. ' + [...new Set(ext.map((c) => c.p))].join(', ') : '') })
+    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, acciones: acciones.length ? acciones : undefined, src: 'Asistente con IA (' + modelo + ')', fuentes: ext.length ? Object.values(ext.reduce((m, c) => { (m[c.d] = m[c.d] || { d: c.d, p: [] }).p.push(c.p); return m }, {})).map((x) => ({ d: x.d, p: [...new Set(x.p)].sort((u, v) => u - v) })) : undefined })
   } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
 }
 export const _buscarGuia = buscarGuia

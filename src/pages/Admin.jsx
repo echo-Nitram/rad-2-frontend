@@ -35,7 +35,7 @@ function GeneroResumen() {
       <div className="muted small">Solo cuenta lo presentado desde esta maqueta, en este navegador.</div></>}</div>)
 }
 function Panel() {
-  const { allExps, allAvisos, estudios } = useStore()
+  const { allExps, allAvisos, estudios, quien } = useStore()
   const c = (e) => allExps.filter((x) => x.e === e).length
   return (<div className="stack"><h1>Panel de funcionarios</h1>
     <div className="row wrap">{[...[...new Set(allExps.map((x) => x.e))].map((e) => [e, c(e)]), ['Avisos sin abrir', allAvisos.filter((a) => a.estado === 'Sin abrir').length], ['Estudios por aprobar', estudios.filter((e) => e.estado === 'Pendiente').length]].map(([a, b]) => <div key={a} className="card grow"><div className="muted">{a}</div><div className="huge">{b}</div></div>)}</div>
@@ -82,7 +82,7 @@ function Simulador() {
     {msg && <div className="soft small" role="status">{msg}</div>}
     <h2>Notificaciones emitidas</h2>
     {allAvisos.map((a) => <div key={a.id} className="card row between"><div><b>{a.t}</b><div className="muted">{dueno(a.ctx, estudios)}{a.plazo ? ` · se da por notificada el ${a.plazo}` : ''}</div></div>
-      <span className={'chip ' + (a.estado === 'Notificada' ? 'selsoft' : '')} style={{ width: 'auto' }}>{a.estado === 'Notificada' ? `Abierta${a.por ? ' por ' + a.por : ''}` : 'Sin abrir'}</span></div>)}</div>)
+      <span className={'chip ' + (a.estado === 'Notificada' ? 'selsoft' : '')} style={{ width: 'auto' }}>{a.estado === 'Notificada' ? `Abierta${a.por ? ' por ' + quien(a.por) : ''}` : 'Sin abrir'}</span></div>)}</div>)
 }
 
 function Descuentos() {

@@ -73,6 +73,7 @@ export const EN2 = {
   'Quitar foto': 'Remove photo', 'Dirección Nacional de la Propiedad Industrial y Registro de Software': 'National Directorate of Industrial Property and Software Registry',
 }
 Object.assign(EN2, {
+  'Asistente': 'Assistant', 'Nueva charla': 'New chat', 'Cerrar': 'Close', 'Hacelo por mí': 'Do it for me', 'Preguntas frecuentes': 'Frequent questions', 'Copiar': 'Copy', 'Copiado ✓': 'Copied ✓', 'Desactivar': 'Turn off', 'Activar': 'Turn on', 'Escribí tu consulta': 'Type your question', 'Enviar': 'Send', 'Leyendo archivos…': 'Reading files…',
   'Paso': 'Step', 'de': 'of', '/ 100 palabras': '/ 100 words', 'palabras': 'words',
   'Confirmá que vas a entregar los dos ejemplares de la obra.': 'Confirm that you will deliver the two copies of the work.', 'Está firmado por el mandante y el agente, con lugar y fecha, y las firmas no son imágenes recortadas de otros documentos (Circular 9/2026)': 'It is signed by the principal and the agent, with place and date, and the signatures are not images cut from other documents (Circular 9/2026)', 'Un poder vale 10 años desde su fecha; después caduca de pleno derecho (Circular 9/2026).': 'A power of attorney is valid for 10 years from its date; after that it lapses by operation of law (Circular 9/2026).',
   'Persona física': 'Individual', 'Persona jurídica': 'Legal entity', 'Patente de invención': 'Invention patent', 'Femenino': 'Female', 'Masculino': 'Male', 'No binario u otro': 'Non-binary or other', 'Prefiero no decir': 'Prefer not to say',
