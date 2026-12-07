@@ -18,7 +18,7 @@ export default function Patente() {
   const [prio, setPrio] = useState({ usa: false, pais: '', num: '', fecha: '', das: '' }); const [rel, setRel] = useState({ modo: 'ninguna', num: '', tipo: 'invencion', fecha: '', concepto: '' })
   const [pctPago, setPctPago] = useState({ usa: true, fmt: 'pdf', ofi: 'epo', red: false }); const [deposito, setDeposito] = useState(false); const [acepto, setAcepto] = useState(false)
   const [dPdf, setDPdf] = useState(null); const [solic, setSolic] = useState('')
-  const [err, setErr] = useState(''); const { addToCart, descuentos } = useStore(); const nav = useNavigate(); const [pyme, setPyme] = useState({}); const [doc, setDoc] = useState('')
+  const [err, setErr] = useState(''); const { addToCart, descuentos } = useStore(); const nav = useNavigate(); const [pyme, setPyme] = useState({}); const [doc, setDoc] = useState(perfil.doc || '')
   const inv = tipo === 'invencion'; const ofi = PCT.busqueda.find((x) => x.id === pctPago.ofi); const pctLineas = rel.modo === 'pct' && pctPago.usa ? [{ ...PCT.transmision }, { label: PCT.presentacion[pctPago.fmt].label + ' (U$S)', ui: usdAUI(PCT.presentacion[pctPago.fmt].usd), k: PCT.presentacion[pctPago.fmt].k }, { label: `Tasa de búsqueda PCT ${ofi.label} (U$S)`, ui: usdAUI(pctPago.red && ofi.red ? ofi.red : ofi.usd), k: ofi.k }] : []; const base = [...lineasPatente(inv, reiv), ...pctLineas]; const l = conDescuento(base, pyme, descuentos)
   const plazoPrio = tipo === 'diseno' ? 6 : 12; const nPal = palabras(resumen)
   const avisoTitulo = /\b(marca|®|™|s\.?a\.?|ltda)\b/i.test(titulo) ? 'El título no puede incluir marcas, nombres comerciales ni expresiones de fantasía.' : ''
