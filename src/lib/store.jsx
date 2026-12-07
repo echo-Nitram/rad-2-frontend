@@ -71,7 +71,7 @@ export function Provider({ children }) {
   const caido = (id) => sistemas.find((x) => x.id === id)?.estado === 'Caído'
   const [avisos, setAvisos] = useLocal('avisos', AVISOS)
   const [audit, setAudit] = useLocal('audit', [])
-  const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); return r ? 'funcionario · ' + r : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 200))
+  const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); const u = JSON.parse(localStorage.getItem('adminUser') || 'null'); return r ? (u ? `${u.nombre} (${u.doc}) · ${r}` : 'funcionario · ' + r) : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 1000))
   const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
   const [perfil, setPerfil] = useLocal('perfil_v1', { nombre: YO.nombre, doc: YO.doc, email: YO.email, tel: '', dir: '', pais: 'Uruguay', genero: '', foto: '' })
   const [ctx0, setCtx] = useLocal('ctx', 'personal')

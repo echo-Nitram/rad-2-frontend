@@ -80,6 +80,7 @@ export async function analizar(entrada, acepta = 'cualquiera') {
   } catch (e) { r.errores.push('No pude leer el PDF: ' + (e.message || 'archivo dañado o protegido.')) }
   return fin() }
 
+const conTiempo = (pr, ms, msg) => { let id; return Promise.race([pr, new Promise((_, rej) => { id = setTimeout(() => rej(new Error(msg)), ms) })]).finally(() => clearTimeout(id)) }
 // OCR: agrega una capa de texto invisible a las páginas que no la tienen. onProg(pagina, total, estado)
 export async function aplicarOcr(file, onProg = () => {}, maxPag = 40) {
   const { createWorker } = await import('tesseract.js'); const cfg = (typeof window !== 'undefined' && window.__TESS_CFG) || {}
@@ -90,8 +91,9 @@ export async function aplicarOcr(file, onProg = () => {}, maxPag = 40) {
   try {
     for (let i = 0; i < total; i++) {
       if (t.chars[i] >= 20) { (await out.copyPages(src, [i])).forEach((p) => out.addPage(p)); continue }
-      onProg(i + 1, total, 'Leyendo texto de la página'); if (!worker) worker = await createWorker('spa', 1, cfg)
-      const { canvas, w1, h1 } = await paginaACanvas(doc, i + 1, 2200); const { data } = await worker.recognize(canvas, {}, { blocks: true })
+      if (!worker) { onProg(i + 1, total, 'Descargando el motor de lectura (solo la primera vez)'); worker = await conTiempo(createWorker('spa', 1, cfg), 90000, 'No se pudo descargar el motor de lectura. Revisá tu conexión a internet e intentá de nuevo.') }
+      onProg(i + 1, total, 'Leyendo texto de la página')
+      const { canvas, w1, h1 } = await paginaACanvas(doc, i + 1, 2200); const { data } = await conTiempo(worker.recognize(canvas, {}, { blocks: true }), 120000, 'La lectura de la página ' + (i + 1) + ' tardó demasiado.')
       const jpg = await aBlob(canvas, 0.72); const emb = await out.embedJpg(await jpg.arrayBuffer()); const pg = out.addPage([w1, h1]); pg.drawImage(emb, { x: 0, y: 0, width: w1, height: h1 })
       const k = w1 / canvas.width
       for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) { const s = limpio(w.text || ''); if (!s.trim()) continue

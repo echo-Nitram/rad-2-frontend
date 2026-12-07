@@ -16,7 +16,7 @@ export default function Avisos() {
   return (<div className="narrow stack"><button className="lnk btnlink" onClick={() => setId(null)}>← Volver a avisos</button>
     <section className="card stack"><h1>{a.t}</h1>
       {bloqueado ? <div className="warn small">Tu usuario no tiene el permiso Notificarse en {ctxEstudio?.nombre}. Solo quienes lo tienen pueden abrir este aviso; si nadie lo abre, se da por notificado al estudio el {a.plazo}.</div>
-        : <div className="warn small">{est ? `Quedó notificado el estudio ${ctxEstudio.nombre}` : 'Quedaste notificada'}. Abierto por {a.por} el {a.fecha}. Se registró fecha y hora.{a.plazo ? ` Plazo para responder: ${a.plazo}.` : ''}</div>}
+        : <div className="warn small">{est ? `Quedó notificado el estudio ${ctxEstudio.nombre}` : 'La notificación quedó registrada'}. Abierto por {a.por} el {a.fecha}. Se registró fecha y hora.{a.plazo ? ` Plazo para responder: ${a.plazo}.` : ''}</div>}
       {!bloqueado && <><p>[Texto de la notificación emitida por el examinador]</p><h2>Responder</h2>
         <textarea aria-label="Respuesta" placeholder="Escribí tu respuesta" /><label className="lbl">Adjuntos<input type="file" /></label>
         {ok ? <div className="ok">Respuesta enviada (sin costo).</div> : <button className="btn" onClick={() => setOk(true)}>Responder (sin costo)</button>}</>}</section></div>)

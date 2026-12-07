@@ -1,11 +1,16 @@
 import React, { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-const R = [['Vista de forma · AURORA', '8/12/2026', '2 días hábiles', 1, 0], ['Anualidad · patente 000000', '20/12/2026', '14 días', 0, 0], ['Renovación · LUMEN', '18/01/2027', '45 días', 0, 1], ['Oposición · marca 000000', '3/02/2027', '60 días', 0, 0]]
+// Vencimientos reales a partir de los avisos con plazo. En el sistema real los plazos los informa IPAS.
+const fechaDe = (dm) => { const m = /^(\d{1,2})\/(\d{1,2})/.exec(dm || ''); if (!m) return null; const h = new Date(); h.setHours(0, 0, 0, 0); const d = new Date(h.getFullYear(), +m[2] - 1, +m[1]); if (d < h && h - d > 30 * 864e5) d.setFullYear(d.getFullYear() + 1); return d }
 export default function Plazos() {
-  const [f, setF] = useState(0); const { ctx, ctxEstudio } = useStore()
-  if (ctx === 'personal') return <div className="narrow stack"><h1>Plazos</h1><div className="card muted">Los vencimientos de tus expedientes personales aparecen en Avisos. El tablero de plazos es para estudios: elegí un estudio arriba.</div></div>
-  return (<div className="narrow stack"><h1>Plazos · {ctxEstudio?.nombre}</h1><div className="muted">Todos los expedientes del estudio, ordenados por fecha. Avisamos por correo antes de cada vencimiento.</div>
-    <div className="row">{['Todos', 'Urgentes', 'Renovaciones'].map((n, i) => <button key={n} className={'chip ' + (f === i ? 'sel' : '')} onClick={() => setF(i)}>{n}</button>)}</div>
-    {R.filter((r) => f === 0 || (f === 1 && r[3]) || (f === 2 && r[4])).map((r) => <div key={r[0]} className={'card row between ' + (r[3] ? 'warn' : '')}><div><b>{r[0]}</b><div className="muted">Expediente 000000</div></div><div className="right"><b>{r[1]}</b><div className="muted">{r[2]}</div></div></div>)}
-    <div className="muted">Datos de ejemplo.</div></div>)
+  const [f, setF] = useState(0); const { ctx, ctxEstudio, avisos } = useStore()
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0)
+  const L = avisos.filter((a) => a.plazo && fechaDe(a.plazo)).map((a) => { const d = fechaDe(a.plazo); return { a, d, dias: Math.round((d - hoy) / 864e5) } }).sort((x, y) => x.d - y.d)
+  const V = L.filter((x) => f === 0 || x.dias <= 3)
+  return (<div className="narrow stack"><h1>Plazos{ctx === 'personal' ? '' : ' · ' + ctxEstudio?.nombre}</h1>
+    <div className="muted">Vencimientos de las notificaciones con plazo, ordenados por fecha. {ctx === 'personal' ? 'Son los de tus expedientes personales.' : 'Son los de todos los expedientes del estudio.'}</div>
+    <div className="row">{['Todos', 'Urgentes (3 días o menos)'].map((n, i) => <button key={n} className={'chip ' + (f === i ? 'sel' : '')} onClick={() => setF(i)}>{n}</button>)}</div>
+    {V.map(({ a, d, dias }) => <div key={a.id} className={'card row between ' + (dias <= 3 ? 'warn' : '')}><div><b>{a.t}</b><div className="muted">{a.estado === 'Notificada' ? 'Notificación abierta' : 'Sin abrir'}</div></div><div className="right"><b>{d.toLocaleDateString('es-UY')}</b><div className="muted">{dias < 0 ? `venció hace ${-dias} día(s)` : dias === 0 ? 'vence hoy' : `en ${dias} día(s)`}</div></div></div>)}
+    {!V.length && <div className="card muted">No hay vencimientos {f ? 'urgentes' : 'cargados'} en este contexto.</div>}
+    <div className="muted small">Maqueta: los plazos se toman de las notificaciones de esta maqueta. En el sistema real los informa IPAS.</div></div>)
 }

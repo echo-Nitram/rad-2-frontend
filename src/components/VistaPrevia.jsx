@@ -4,7 +4,7 @@ import { aplicarOcr, miniaturas } from '../lib/corregir.js'
 export default function VistaPrevia({ res, onUsar, onCancelar }) {
   const [r, setR] = React.useState(res); const [prog, setProg] = React.useState(null); const [err, setErr] = React.useState('')
   const ocr = async () => { setErr(''); setProg('Preparando…')
-    try { const o = await aplicarOcr(r.archivo, (i, n) => setProg(`Leyendo texto: página ${i} de ${n}…`)); const m = await miniaturas(o.file)
+    try { const o = await aplicarOcr(r.archivo, (i, n, est) => setProg(/^Desc/.test(est || '') ? est + '…' : `Leyendo texto: página ${i} de ${n}…`)); const m = await miniaturas(o.file)
       setR({ ...r, archivo: o.file, ocr: false, ok: true, avisos: r.avisos.filter((a) => !/texto reconocible/.test(a)), cambios: [...r.cambios, `Apliqué OCR a ${o.paginasOcr} página${o.paginasOcr === 1 ? '' : 's'}: el PDF ahora se puede buscar y copiar`], prev: m.urls, paginas: m.paginas })
     } catch (e) { setErr('No pude aplicar OCR: ' + (e.message || 'error desconocido') + '. Probá con un PDF que ya tenga texto.') }
     setProg(null) }
