@@ -13,8 +13,8 @@ const hoy = () => new Date().toISOString().slice(0, 10)
 const mesesAtras = (f, m) => { const d = new Date(f); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10) }
 export default function Patente() {
   const [step, setStep] = useState(0); const [tipo, setTipo] = useState('invencion'); const [reiv, setReiv] = useState(10); const [titulo, setTitulo] = useState(''); const [resumen, setResumen] = useState('')
-  const [invs, setInvs] = useState([{ n: '', pais: 'Uruguay', nac: '', g: '' }]); const { perfil } = useStore(); const [sols, setSols] = useState([{ n: perfil.nombre || '', tipo: 'fisica', g: perfil.genero || '', nac: '', dom: perfil.dir || '' }]); const [domUy, setDomUy] = useState(perfil.dir || '')
-  const [agente, setAgente] = useState({ usa: false, nombre: '', n: '' }); const [cesion, setCesion] = useState(false)
+  const [invs, setInvs] = useState([{ n: '', pais: 'Uruguay', nac: '', g: '' }]); const { perfil } = useStore(); const [sols, setSols] = useState([{ n: perfil.nombre || '', tipo: 'fisica', g: perfil.genero || '', nac: '', dom: perfil.dir || '' }]); const { ctx, ctxEstudio } = useStore(); const de = ctx !== 'personal' ? ctxEstudio?.datos || {} : {}; const [domUy, setDomUy] = useState(de.domUy || perfil.dir || '')
+  const [agente, setAgente] = useState(() => (ctx !== 'personal' && ctxEstudio ? { usa: true, nombre: ctxEstudio.nombre, n: ctxEstudio.agente || '', poder: ctxEstudio.datos?.poder || {} } : { usa: false, nombre: '', n: '' })); const [cesion, setCesion] = useState(false)
   const [prio, setPrio] = useState({ usa: false, pais: '', num: '', fecha: '', das: '' }); const [rel, setRel] = useState({ modo: 'ninguna', num: '', tipo: 'invencion', fecha: '', concepto: '' })
   const [pctPago, setPctPago] = useState({ usa: true, fmt: 'pdf', ofi: 'epo', red: false }); const [deposito, setDeposito] = useState(false); const [acepto, setAcepto] = useState(false)
   const [dPdf, setDPdf] = useState(null); const [solic, setSolic] = useState('')

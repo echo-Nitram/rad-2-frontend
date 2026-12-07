@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { FileField, Field } from '../components/Wizard.jsx'
+import PoderCampos, { poderError } from '../components/PoderCampos.jsx'
 import { useStore, YO, PERMS, PLANTILLAS } from '../lib/store.jsx'
 
 function Solicitar() {
@@ -13,6 +15,26 @@ function Solicitar() {
     <label className="lbl">Nº de agente de propiedad industrial (si tiene)<input value={f.agente} onChange={(e) => setF({ ...f, agente: e.target.value })} /></label>
     <label className="lbl">Documentación respaldatoria<input type="file" /></label>
     <button className="btn">Enviar solicitud</button>{ok && <div className="ok">Solicitud enviada. Te avisamos cuando DNPI la resuelva.</div>}</form>)
+}
+
+function DatosEstudio() {
+  const { estudios, setEstudios, ctxEstudio: e, perm } = useStore(); const puedeAdm = perm('admin')
+  const d = e.datos || {}; const [msg, setMsg] = useState('')
+  const set = (k) => (v) => { setMsg(''); setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, datos: { ...(x.datos || {}), [k]: v } } : x))) }
+  const m = d.poder?.fecha ? poderError(d.poder) : ''
+  return (<section className="card stack"><b>Datos del estudio</b>
+    <div className="muted small">Se precargan en cada presentación que hagas por el estudio. {!puedeAdm && 'Solo quien administra usuarios puede modificarlos.'}</div>
+    <fieldset disabled={!puedeAdm} style={{ border: 0, padding: 0, margin: 0 }} className="stack">
+      <Field label="N.º de agente de propiedad industrial" value={e.agente || ''} onChange={(v) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, agente: v } : x)))} />
+      <Field label="Domicilio constituido en Uruguay" value={d.domUy || ''} onChange={set('domUy')} />
+      <Field label="Domicilio del estudio" value={d.dir || ''} onChange={set('dir')} />
+      <Field label="Teléfono" value={d.tel || ''} onChange={set('tel')} />
+      <Field label="Correo para notificaciones" value={d.email || ''} onChange={set('email')} />
+      <b>Poder general</b>
+      <FileField label="Poder o carta poder vigente (PDF)" acepta="pdf" value={d.cartaPoder} onPick={set('cartaPoder')} />
+      <PoderCampos value={d.poder || {}} onChange={set('poder')} />
+    </fieldset>
+    {m && <div className="warn small">{m}</div>}{msg && <div className="ok small">{msg}</div>}</section>)
 }
 
 function Miembros() {
@@ -49,7 +71,7 @@ export default function Estudio() {
   const { ctx, setCtx, estudios, misEstudios } = useStore()
   const pend = estudios.filter((e) => e.solicitante === YO.doc && ['Pendiente', 'Rechazado', 'Suspendido'].includes(e.estado))
   return (<div className="narrow stack"><h1>Estudios</h1>
-    {ctx !== 'personal' ? <Miembros /> : <>
+    {ctx !== 'personal' ? <><DatosEstudio /><Miembros /></> : <>
       <div className="muted">Podés trabajar a título personal o por un estudio. Elegilo arriba en "Actuando como".</div>
       <h2>Mis estudios</h2>
       {!misEstudios.length && <div className="card muted">Todavía no pertenecés a ningún estudio.</div>}

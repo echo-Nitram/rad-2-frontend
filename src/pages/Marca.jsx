@@ -18,7 +18,9 @@ export default function Marca() {
   const [lista, setLista] = useState(false)
   const norm = (d) => (d ? { ...d, clases: (d.clases || []).map((x) => (typeof x === 'number' ? { n: x, sel: [], custom: null } : x)) } : d)
   const [err, setErr] = useState('')
-  const [f, setF] = useState(norm(d0?.data) || { ...VACIO, agente: ctx === 'personal' ? 'titular' : 'estudio' })
+  const de = ctx !== 'personal' ? ctxEstudio?.datos || {} : {}
+  const base0 = norm(d0?.data) || { ...VACIO, agente: ctx === 'personal' ? 'titular' : 'estudio' }
+  const [f, setF] = useState({ ...base0, domUy: base0.domUy || de.domUy || (ctx === 'personal' ? perfil.dir : '') || '', poder: base0.poder?.fecha ? base0.poder : de.poder || base0.poder || {}, cartaPoder: base0.cartaPoder || de.cartaPoder || null })
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
