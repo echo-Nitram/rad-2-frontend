@@ -73,6 +73,7 @@ export function Provider({ children }) {
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); return r ? 'funcionario · ' + r : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 200))
   const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
+  const [perfil, setPerfil] = useLocal('perfil_v1', { nombre: 'Ana Pérez', doc: '', email: '', tel: '', dir: '', pais: 'Uruguay', genero: '', foto: '' })
   const [ctx0, setCtx] = useLocal('ctx', 'personal')
   const misEstudios = estudios.filter((e) => e.estado === 'Aprobado' && e.miembros.some((m) => m.doc === YO.doc && m.estado === 'Activo'))
   const ctx = ctx0 === 'personal' || misEstudios.some((e) => e.id === ctx0) ? ctx0 : 'personal'
@@ -85,6 +86,6 @@ export function Provider({ children }) {
     setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas })), ...e])
     return n
   }
-  return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ perfil, setPerfil, estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

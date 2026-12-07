@@ -1,18 +1,19 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { useLang } from '../lib/i18n.jsx'
 import { loadDraft, useStore, DRAFT_DIAS } from '../lib/store.jsx'
 export default function Inicio() {
-  const { exps, ctx, ctxEstudio, avisos } = useStore()
+  const { exps, ctx, ctxEstudio, avisos, perfil } = useStore(); const { t } = useLang()
   const urg = avisos.find((a) => a.estado === 'Sin abrir')
   const d = loadDraft('marca:' + ctx)
   return (<div className="narrow stack">
-    <h1>Hola, Ana</h1><div className="muted">Expedientes de: {ctx === 'personal' ? 'tu cuenta personal' : ctxEstudio?.nombre}</div>
+    <h1>{t('Hola')}, {(perfil.nombre || '').split(' ')[0]}</h1><div className="muted">{t('Expedientes de')}: {ctx === 'personal' ? t('tu cuenta personal') : ctxEstudio?.nombre}</div>
     {d && <Link to="/marca" className="card hl"><b className="blue small">BORRADOR · guardado {new Date(d.savedAt).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' })} · se elimina a los {DRAFT_DIAS} días si no lo retomás</b>
-      <div className="strong">Marca {d.data.nombre || 'sin nombre'} · te quedaste en el paso {d.step + 1} de 5</div><div className="blue strong">Seguir donde quedaste →</div></Link>}
+      <div className="strong">Marca {d.data.nombre || 'sin nombre'} · te quedaste en el paso {d.step + 1} de 5</div><div className="blue strong">{t('Seguir donde quedaste →')}</div></Link>}
     {urg && <Link to="/avisos" className="card warn"><b className="small amber">{urg.tag.toUpperCase()}{urg.plazo ? ' · responder antes del ' + urg.plazo : ''}</b><div className="strong">{urg.t}</div></Link>}
-    {exps.some((e) => e.t === 'LUMEN') && <div className="card"><b className="small muted">RENOVACIÓN · vence en 45 días</b><div className="strong">Expediente 000000 · LUMEN</div><Link to="/escrito" className="lnk">Renovar →</Link></div>}
-    <Link to="/nuevo" className="btn">+ Nueva presentación</Link>
-    <h2>Mis expedientes</h2>
+    {exps.some((e) => e.t === 'LUMEN') && <div className="card"><b className="small muted">RENOVACIÓN · vence en 45 días</b><div className="strong">Expediente 000000 · LUMEN</div><Link to="/escrito" className="lnk">{t('Renovar →')}</Link></div>}
+    <Link to="/nuevo" className="btn">{t('+ Nueva presentación')}</Link>
+    <h2>{t('Mis expedientes')}</h2>
     {!exps.length && <div className="card muted">Todavía no hay expedientes en este contexto.</div>}
     {exps.map((e, i) => <div key={i} className="card row between"><div><div className="strong">{e.n} · {e.t}</div><div className="muted">{e.k} · {e.e}</div></div><div className="muted">{e.p}</div></div>)}
   </div>)

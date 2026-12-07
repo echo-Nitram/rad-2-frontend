@@ -1,3 +1,5 @@
+import { LangProvider } from './lib/i18n.jsx'
+import Perfil from './pages/Perfil.jsx'
 import React from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Provider } from './lib/store.jsx'
@@ -18,10 +20,10 @@ import Enlaces from './pages/Enlaces.jsx'
 import Admin from './pages/Admin.jsx'
 import Pago from './pages/Pago.jsx'
 export default function App() {
-  return (<Provider><Routes><Route path="/admin/*" element={<Admin />} /><Route element={<Layout />}>
+  return (<Provider><LangProvider><Routes><Route path="/admin/*" element={<Admin />} /><Route element={<Layout />}>
     <Route path="/" element={<Ingreso />} /><Route path="/inicio" element={<Inicio />} /><Route path="/nuevo" element={<Nuevo />} />
     <Route path="/marca" element={<Marca />} /><Route path="/patente" element={<Patente />} /><Route path="/software" element={<Software />} /><Route path="/escrito" element={<Escrito />} />
-    <Route path="/carrito" element={<Carrito />} /><Route path="/pago" element={<Pago />} /><Route path="/confirmacion/:n" element={<Confirmacion />} /><Route path="/avisos" element={<Avisos />} />
+    <Route path="/perfil" element={<Perfil />} /><Route path="/carrito" element={<Carrito />} /><Route path="/pago" element={<Pago />} /><Route path="/confirmacion/:n" element={<Confirmacion />} /><Route path="/avisos" element={<Avisos />} />
     <Route path="/plazos" element={<Plazos />} /><Route path="/estudio" element={<Estudio />} /><Route path="/enlaces" element={<Enlaces />} />
-    <Route path="*" element={<Navigate to="/" />} /></Route></Routes></Provider>)
+    <Route path="*" element={<Navigate to="/" />} /></Route></Routes></LangProvider></Provider>)
 }
