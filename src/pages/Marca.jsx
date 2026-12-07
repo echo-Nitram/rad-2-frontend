@@ -1,3 +1,4 @@
+import PoderCampos, { poderError } from '../components/PoderCampos.jsx'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
@@ -8,7 +9,7 @@ import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO } from '../lib
 import { lineasMarca, conDescuento, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
 import TipoGenero, { GENEROS, generoOk, personaDe } from '../components/Persona.jsx'
 import Descuentos from '../components/DescuentoPyme.jsx'
-const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], descs: {}, agente: 'titular', agenteNum: '', prio: '', logo: null, tipoPersona: 'fisica', genero: '', terminos: 'TODOS', domUy: '', cartaPoder: null, cotitulares: [] }
+const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], descs: {}, agente: 'titular', agenteNum: '', poder: {}, prio: '', logo: null, tipoPersona: 'fisica', genero: '', terminos: 'TODOS', domUy: '', cartaPoder: null, cotitulares: [] }
 export default function Marca() {
   const { addToCart, ctx, ctxEstudio, niza, descuentos } = useStore(); const nav = useNavigate()
   const dk = 'marca:' + ctx; const d0 = loadDraft(dk)
@@ -58,7 +59,7 @@ export default function Marca() {
       {f.agente === 'otro' && <Field label="Nº de agente" value={f.agenteNum} onChange={set('agenteNum')} />}
       <Field label="Domicilio constituido en Uruguay (obligatorio)" value={f.domUy} onChange={set('domUy')} ph="Calle, número, departamento" />
       {(otroTitular) && <FileField label="Carta poder o autorización firmada por el titular (PDF)" acepta="pdf" value={f.cartaPoder} onPick={set('cartaPoder')} />}
-      <div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
+      {otroTitular && <PoderCampos value={f.poder} onChange={set('poder')} />}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
       {[['Titular', f.titular || '—'], ['Marca', f.nombre || '—'], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.agente === 'estudio' ? ctxEstudio.nombre : f.agente === 'otro' ? 'Agente Nº ' + (f.agenteNum || '—') : (ctx === 'personal' ? 'Yo' : 'El titular')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
@@ -73,6 +74,7 @@ export default function Marca() {
     if (![f, ...f.cotitulares].every(generoOk)) { setErr('Falta el género de alguna persona física (paso Titular). Podés elegir "Prefiero no decir".'); return }
     if (f.cotitulares.some((c) => !c.titular || !c.doc)) { setErr('Completá el nombre y el documento de cada titular adicional.'); return }
     if (!f.domUy.trim()) { setErr('Falta el domicilio constituido en Uruguay (paso Representante).'); return }
+    if (otroTitular && poderError(f.poder)) { setErr(poderError(f.poder)); return }
     if (otroTitular && !f.cartaPoder) { setErr('Falta la carta poder o autorización firmada por el titular, en PDF (paso Representante).'); return }
     if (!f.nombre || !f.clases.length) { setErr('Falta la denominación o al menos una clase.'); return }
     if (f.clases.some(vacia)) { setErr('Alguna clase no tiene descripción. Volvé al paso de clases y completala.'); return }

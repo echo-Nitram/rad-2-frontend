@@ -38,6 +38,7 @@ export const DESC_DEF = [
   { id: 'pyme', nombre: 'Pyme con certificado DINAPYME vigente', pct: 80, activo: true, verif: 'dinapyme', requisito: 'Certificado Pyme vigente de DINAPYME, en un único PDF', aplica: { ...APLICA_SOL } },
   { id: 'publica', nombre: 'Institución pública', pct: 70, activo: true, verif: 'declaracion', requisito: 'Documentación que acredite que es un organismo del Estado, gobierno departamental, ente, servicio descentralizado o persona pública no estatal, en un único PDF', aplica: { ...APLICA_SOL } },
   { id: 'centro', nombre: 'Centro de investigación', pct: 60, activo: true, verif: 'declaracion', requisito: 'Documentación que acredite que es un centro de investigación de participación pública, o público-privada sin fines de lucro, en un único PDF', aplica: { ...APLICA_SOL } },
+  { id: 'inventor', nombre: 'Inventor independiente (solo patentes)', pct: 90, activo: true, verif: 'declaracion', requisito: 'Declaración de inventor independiente y constancia de que no actúa por una empresa o institución, en un único PDF', aplica: { 'PB1.1': true, 'PB1.2': true, 'PB1.3': true, 'PB1.4': true } },
 ]
 export const verifDe = (r) => r.verif || (r.id === 'pyme' ? 'dinapyme' : 'declaracion')
 // sel = { [idDescuento]: { estado: 'Vigente' | 'Declarado' | ... } }

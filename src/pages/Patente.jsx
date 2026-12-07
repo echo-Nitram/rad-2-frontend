@@ -1,3 +1,4 @@
+import PoderCampos, { poderError } from '../components/PoderCampos.jsx'
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
@@ -15,7 +16,7 @@ export default function Patente() {
   const [invs, setInvs] = useState([{ n: '', pais: 'Uruguay', nac: '', g: '' }]); const [sols, setSols] = useState([{ n: '', tipo: 'juridica', g: '', nac: '', dom: '' }]); const [domUy, setDomUy] = useState('')
   const [agente, setAgente] = useState({ usa: false, nombre: '', n: '' }); const [cesion, setCesion] = useState(false)
   const [prio, setPrio] = useState({ usa: false, pais: '', num: '', fecha: '', das: '' }); const [rel, setRel] = useState({ modo: 'ninguna', num: '', tipo: 'invencion', fecha: '', concepto: '' })
-  const [pctPago, setPctPago] = useState({ usa: false, fmt: 'pdf', ofi: 'epo', red: false }); const [deposito, setDeposito] = useState(false); const [acepto, setAcepto] = useState(false)
+  const [pctPago, setPctPago] = useState({ usa: true, fmt: 'pdf', ofi: 'epo', red: false }); const [deposito, setDeposito] = useState(false); const [acepto, setAcepto] = useState(false)
   const [dPdf, setDPdf] = useState(null); const [solic, setSolic] = useState('')
   const [err, setErr] = useState(''); const { addToCart, descuentos } = useStore(); const nav = useNavigate(); const [pyme, setPyme] = useState({}); const [doc, setDoc] = useState('')
   const inv = tipo === 'invencion'; const ofi = PCT.busqueda.find((x) => x.id === pctPago.ofi); const pctLineas = rel.modo === 'pct' && pctPago.usa ? [{ ...PCT.transmision }, { label: PCT.presentacion[pctPago.fmt].label + ' (U$S)', ui: usdAUI(PCT.presentacion[pctPago.fmt].usd), k: PCT.presentacion[pctPago.fmt].k }, { label: `Tasa de búsqueda PCT ${ofi.label} (U$S)`, ui: usdAUI(pctPago.red && ofi.red ? ofi.red : ofi.usd), k: ofi.k }] : []; const base = [...lineasPatente(inv, reiv), ...pctLineas]; const l = conDescuento(base, pyme, descuentos)
@@ -34,7 +35,7 @@ export default function Patente() {
       <button className="btn2" onClick={() => setSols([...sols, { n: '', tipo: 'fisica', g: '', nac: '', dom: '' }])}>+ Agregar cosolicitante</button>
       <Field label="Domicilio constituido en Uruguay (obligatorio para notificaciones)" value={domUy} onChange={setDomUy} />
       <label className="lbl row"><input type="checkbox" checked={agente.usa} onChange={(e) => setAgente({ ...agente, usa: e.target.checked })} /> Actúo mediante agente de propiedad industrial</label>
-      {agente.usa && <><Field label="Nombre del agente" value={agente.nombre} onChange={(v) => setAgente({ ...agente, nombre: v })} /><Field label="N.º de agente" value={agente.n} onChange={(v) => setAgente({ ...agente, n: v })} /></>}
+      {agente.usa && <><Field label="Nombre del agente" value={agente.nombre} onChange={(v) => setAgente({ ...agente, nombre: v })} /><Field label="N.º de agente" value={agente.n} onChange={(v) => setAgente({ ...agente, n: v })} /><PoderCampos value={agente.poder} onChange={(v) => setAgente({ ...agente, poder: v })} /></>}
       <label className="lbl row"><input type="checkbox" checked={cesion} onChange={(e) => setCesion(e.target.checked)} /> El solicitante no es el inventor: corresponde cesión de derechos</label>
       {cesion && <div className="muted small">Vas a poder adjuntar la cesión dentro del PDF único, o presentarla luego como escrito.</div>}</> },
     { name: 'Prioridad y relación', title: 'Prioridad y solicitudes relacionadas', body: <>
@@ -66,6 +67,7 @@ export default function Patente() {
     if (!invs.every((v) => v.g) || !sols.every((v) => generoOk({ tipoPersona: v.tipo, genero: v.g }))) return 'Falta el género de algún inventor o solicitante persona física. Podés elegir "Prefiero no decir".'
     if (!domUy.trim()) return 'Falta el domicilio constituido en Uruguay.'
     if (agente.usa && !agente.nombre.trim()) return 'Falta el nombre del agente.'
+    if (agente.usa && poderError(agente.poder)) return poderError(agente.poder)
     if (prio.usa && (!prio.pais || !prio.num || !prio.fecha)) return 'Completá país, número y fecha de la prioridad.'
     if (prioFuera) return prioFuera
     if (rel.modo !== 'ninguna' && (!rel.num || !rel.fecha)) return 'Completá número y fecha de la solicitud original.'
