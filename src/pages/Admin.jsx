@@ -23,12 +23,20 @@ function SistemasResumen() {
   const { sistemas } = useStore(); const mal = sistemas.filter((s) => s.estado !== 'Operativo')
   return (<Link to="/admin/sistemas" className="card" style={{ textDecoration: 'none', color: 'inherit', borderLeft: '5px solid ' + (mal.length ? '#b3261e' : '#1b7a3a') }}><b>Sistemas integrados</b><div className="muted">{mal.length ? `${mal.length} con problemas: ${mal.map((s) => s.n).join(', ')}` : 'Todos operativos'}</div></Link>)
 }
+function GeneroResumen() {
+  const { allExps } = useStore(); const P = allExps.flatMap((e) => e.personas || []); const roles = [...new Set(P.map((p) => p.rol))]
+  const N = { F: 'Femenino', M: 'Masculino', X: 'No binario u otro', NR: 'Prefiere no decir', NA: 'Persona jurídica' }
+  return (<div className="card stack"><b>Género de las personas en las solicitudes</b>
+    {!P.length ? <div className="muted small">Todavía no hay solicitudes con este dato. Se registra por cada titular, inventor y autor al presentar.</div> : <>
+      {roles.map((r) => { const L = P.filter((p) => p.rol === r); return <div key={r}><div className="small"><b>{r[0].toUpperCase() + r.slice(1)}</b> · {L.length}</div><div className="row wrap">{Object.keys(N).filter((g) => L.some((p) => p.genero === g)).map((g) => <span key={g} className="chip sm2">{N[g]}: {L.filter((p) => p.genero === g).length} ({Math.round((100 * L.filter((p) => p.genero === g).length) / L.length)} %)</span>)}</div></div> })}
+      <div className="muted small">Solo cuenta lo presentado desde esta maqueta, en este navegador.</div></>}</div>)
+}
 function Panel() {
   const { allExps, allAvisos, estudios } = useStore()
   const c = (e) => allExps.filter((x) => x.e === e).length
   return (<div className="stack"><h1>Panel de funcionarios</h1>
     <div className="row wrap">{[['Para examinar', c('Presentado')], ['En examen de forma', c('En examen de forma')], ['Con vista de forma', c('Vista de forma')], ['Avisos sin abrir', allAvisos.filter((a) => a.estado === 'Sin abrir').length], ['Estudios por aprobar', estudios.filter((e) => e.estado === 'Pendiente').length]].map(([a, b]) => <div key={a} className="card grow"><div className="muted">{a}</div><div className="huge">{b}</div></div>)}</div>
-    <SistemasResumen />
+    <SistemasResumen /><GeneroResumen />
     <div className="card"><b>U.I. vigente</b><div className="muted">{String(UI_VALOR).replace('.', ',')} al {UI_FECHA}. Todas las tasas se recalculan con este valor.</div></div></div>)
 }
 

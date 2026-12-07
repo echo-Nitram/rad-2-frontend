@@ -2,9 +2,19 @@
 // Autenticación: AI_GATEWAY_API_KEY o, en Vercel, el token OIDC automático. Modelo: ASISTENTE_MODEL.
 import { TASAS, UI_VALOR } from '../src/data/tasas.js'
 import { TARIFARIO } from '../src/data/tarifario.js'
+import GUIA from '../src/data/guia.json' with { type: 'json' }
+// Búsqueda por palabras en la Guía de examen 2024 (188 páginas indexadas por tramos).
+const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const PARO = new Set('de la el los las un una unos unas y o a en por para con sin que se su sus al del lo es son como mas pero si no ya hay ser hacer puedo puede quiero necesito cuanto cuando donde cual cuales esta este esto estos tengo tiene tienen sobre entre desde hasta muy'.split(' '))
+const toks = (x) => norm(x).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !PARO.has(w)).map((w) => w.slice(0, 6))
+const DOCS = GUIA.map((c) => { const t = toks(c.t); const f = {}; t.forEach((w) => { f[w] = (f[w] || 0) + 1 }); return { ...c, f, n: t.length } })
+const DF = {}; DOCS.forEach((d) => Object.keys(d.f).forEach((w) => { DF[w] = (DF[w] || 0) + 1 }))
+const buscarGuia = (q, k = 4) => { const qs = [...new Set(toks(q))]; if (!qs.length) return []
+  return DOCS.map((d) => ({ d, s: qs.reduce((a, w) => a + (d.f[w] ? (1 + Math.log(d.f[w])) * Math.log(1 + DOCS.length / (DF[w] || 1)) : 0), 0) / Math.sqrt(d.n + 50) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, k).map((x) => x.d) }
+const guiaPrompt = (ext) => ext.length ? `\n\nExtractos de la Guía de examen y procedimiento de signos distintivos (DNPI, versión 2024, Circular 16/2024). Usalos para responder y citá la página (p. N). La guía no es fuente de derecho ni vinculante; si no alcanza para contestar, decilo:\n${ext.map((c) => `[p. ${c.p}] ${c.t.slice(0, 1800)}`).join('\n---\n')}` : ''
 const MODELO = process.env.ASISTENTE_MODEL || 'anthropic/claude-haiku-5.5'
 const PANT = { '/inicio': 'Inicio', '/nuevo': 'Nueva solicitud', '/marca': 'Solicitud de marca', '/patente': 'Patente, modelo o diseño', '/software': 'Registro de software', '/escrito': 'Escritos', '/carrito': 'Carrito', '/pago': 'Pago (pasarela de Antel)', '/confirmacion': 'Confirmación', '/avisos': 'Avisos', '/plazos': 'Plazos', '/estudio': 'Estudios', '/enlaces': 'Enlaces' }
-const sistema = (info, notas) => `Sos el asistente de RAD 2.0, el sistema de presentación en línea de la Dirección Nacional de la Propiedad Industrial (DNPI) de Uruguay. Respondé en español rioplatense (vos), claro y breve (máximo 5 oraciones o una lista corta). Ayudás a completar solicitudes de marcas, patentes, modelos y diseños, registro de software y escritos, y a entender costos, plazos y avisos.
+const sistema = (info, notas, ext = []) => `Sos el asistente de RAD 2.0, el sistema de presentación en línea de la Dirección Nacional de la Propiedad Industrial (DNPI) de Uruguay. Respondé en español rioplatense (vos), claro y breve (máximo 5 oraciones o una lista corta). Ayudás a completar solicitudes de marcas, patentes, modelos y diseños, registro de software y escritos, y a entender costos, plazos y avisos.
 
 Reglas:
 - Nunca anticipes si una marca o patente será concedida ni des asesoramiento legal. Si hace falta, recomendá consultar a DNPI o a un agente de propiedad industrial.
@@ -21,7 +31,7 @@ Datos del sistema:
 - Estudios: se solicitan y los aprueba DNPI; los colaboradores se invitan por correo o cédula y aceptan con ID Uruguay. Permisos: Preparar, Pagar, Presentar, Notificarse, Administrar usuarios. Quien se va pierde el acceso; los expedientes quedan en el estudio.
 - Borradores: se guardan solos y duran 7 días.
 
-Contexto actual del usuario: pantalla "${PANT[info.ruta] || info.ruta}"${info.paso ? `, paso "${info.paso}"` : ''}. Actúa ${info.esEstudio ? 'en nombre del estudio ' + info.ctxNombre : 'a título personal'}. Carrito: ${info.carrito} ítem(s). Avisos sin abrir: ${info.avisos}.${agentePrompt(info)}${notas.length ? `\n\nNotas cargadas por funcionarios de DNPI (tienen prioridad sobre lo anterior):\n${notas.map((n) => '- ' + n).join('\n')}` : ''}`
+Contexto actual del usuario: pantalla "${PANT[info.ruta] || info.ruta}"${info.paso ? `, paso "${info.paso}"` : ''}. Actúa ${info.esEstudio ? 'en nombre del estudio ' + info.ctxNombre : 'a título personal'}. Carrito: ${info.carrito} ítem(s). Avisos sin abrir: ${info.avisos}.${agentePrompt(info)}${guiaPrompt(ext)}${notas.length ? `\n\nNotas cargadas por funcionarios de DNPI (tienen prioridad sobre lo anterior):\n${notas.map((n) => '- ' + n).join('\n')}` : ''}`
 const agentePrompt = (info) => `
 
 PODÉS ACTUAR EN EL SISTEMA con herramientas (ir_a, completar_campos, cambiar_paso, agregar_clase). Reglas:
@@ -60,7 +70,8 @@ export default async function handler(req, res) {
     let acum = 0; const notas = (Array.isArray(b.notas) ? b.notas : []).map((n) => corto(n, 1500)).filter((n) => (acum += n.length) < 6000)
     const imgs = adjuntos.filter((a) => a.img).slice(0, 2).map((a) => a.img)
     if (imgs.length) { const u = msgs[msgs.length - 1]; u.imgs = imgs }
-    const sys = sistema(info, notas); let r, j, t, acciones = []
+    const ext = i.guia === 0 ? [] : buscarGuia(msgs.filter((m) => m.role === 'user').slice(-2).map((m) => m.content).join(' '))
+    const sys = sistema(info, notas, ext); let r, j, t, acciones = []
     if (process.env.ANTHROPIC_API_KEY) { // directo a la API de Anthropic
       const m = process.env.ASISTENTE_MODEL_ANTHROPIC || 'claude-haiku-5-5'
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: m, max_tokens: 1500, thinking: { type: 'disabled' }, system: sys, tools: TOOLS, messages: msgs.map((m) => (m.imgs ? { role: m.role, content: [...m.imgs.map((d) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } })), { type: 'text', text: m.content }] } : { role: m.role, content: m.content })) }) })
@@ -80,6 +91,7 @@ export default async function handler(req, res) {
     t = t || ''
     if (!t && !acciones.length) return res.status(502).json({ error: 'respuesta vacía', detalle: corto(JSON.stringify(j), 400) })
     const clases = [...t.matchAll(/\[\[clase:(\d{1,2})\]\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= 45).slice(0, 3)
-    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, acciones: acciones.length ? acciones : undefined, src: 'Asistente con IA (' + modelo + ')' })
+    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, acciones: acciones.length ? acciones : undefined, src: 'Asistente con IA (' + modelo + ')' + (ext.length ? ' · Guía de examen 2024, p. ' + [...new Set(ext.map((c) => c.p))].join(', ') : '') })
   } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
 }
+export const _buscarGuia = buscarGuia

@@ -3,7 +3,7 @@ import { TASAS, UI_VALOR, pesos, fmt, fmtUI } from './tasas.js'
 // Fuentes que usa el asistente. En el sistema real: documentos cargados por funcionarios + tasas desde SPO.
 export const FUENTES = [
   { id: 'tasas', n: 'Tasas en U.I.', s: `Sincronizado con SPO. U.I. ${UI_VALOR} al 1/12/2026.`, auto: true },
-  { id: 'guia', n: 'Guía de examen de marcas', s: 'PDF · versión cargada el 20/10/2026 (ejemplo)' },
+  { id: 'guia', n: 'Guía de examen de marcas', s: 'Guía de examen y procedimiento de signos distintivos, versión 2024 (Circular 16/2024) · páginas indexadas por tramos' },
   { id: 'circular', n: 'Circular nueva (borrador)', s: 'Revisión pendiente de aprobación (ejemplo)' },
   { id: 'faq', n: 'Preguntas frecuentes de presentación', s: 'Texto · actualizado el 28/11/2026 (ejemplo)' },
 ]

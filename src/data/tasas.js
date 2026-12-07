@@ -32,7 +32,13 @@ export const totalPesos = (lineas) => lineas.reduce((a, l) => a + pesos(l.ui), 0
 // Descuentos: regla = { id, nombre, pct, activo, verif: 'dinapyme' | 'declaracion', requisito, aplica: { [servicio]: true } }.
 // Cada servicio (tasa) se descuenta por separado. Si una tasa califica para más de un descuento elegido, se aplica el mayor (no se acumulan).
 export const SERVICIOS = TARIFARIO.filter((t) => t.ui).map((t) => [t.id, `${t.grupo}: ${t.concepto}`])
-export const DESC_DEF = [{ id: 'pyme', nombre: 'Mipyme con certificado vigente', pct: 90, activo: true, verif: 'dinapyme', requisito: 'Certificado Pyme vigente de DINAPYME', aplica: { 'M1.1': true, 'M1.2': true, 'M1.3': true, 'M1.4': true, 'PB1.1': true, 'PB1.2': true, 'PB1.3': true, 'PB1.4': true } }]
+const APLICA_SOL = { 'M1.1': true, 'M1.2': true, 'M1.3': true, 'M1.4': true, 'PB1.1': true, 'PB1.2': true, 'PB1.3': true, 'PB1.4': true }
+// Escala de la Guía de examen 2024 (arts. 337 y 338 de la Ley 19.355 y Decreto 351/017); DNPI puede cambiarla desde Admin.
+export const DESC_DEF = [
+  { id: 'pyme', nombre: 'Pyme con certificado DINAPYME vigente', pct: 80, activo: true, verif: 'dinapyme', requisito: 'Certificado Pyme vigente de DINAPYME, en un único PDF', aplica: { ...APLICA_SOL } },
+  { id: 'publica', nombre: 'Institución pública', pct: 70, activo: true, verif: 'declaracion', requisito: 'Documentación que acredite que es un organismo del Estado, gobierno departamental, ente, servicio descentralizado o persona pública no estatal, en un único PDF', aplica: { ...APLICA_SOL } },
+  { id: 'centro', nombre: 'Centro de investigación', pct: 60, activo: true, verif: 'declaracion', requisito: 'Documentación que acredite que es un centro de investigación de participación pública, o público-privada sin fines de lucro, en un único PDF', aplica: { ...APLICA_SOL } },
+]
 export const verifDe = (r) => r.verif || (r.id === 'pyme' ? 'dinapyme' : 'declaracion')
 // sel = { [idDescuento]: { estado: 'Vigente' | 'Declarado' | ... } }
 export function conDescuento(lineas, sel, reglas) {

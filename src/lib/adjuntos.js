@@ -8,10 +8,11 @@ export const version = () => ver
 export const quitar = (id) => { const i = lista.findIndex((x) => x.id === id); if (i >= 0) { lista.splice(i, 1); emit() } }
 export const esImagen = (f) => /^image\//.test(f.type || '') || /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name)
 export const esPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
-export const ACEPTA = { imagen: 'image/*', pdf: 'application/pdf,.pdf', imagen_o_pdf: 'image/*,application/pdf,.pdf', cualquiera: undefined }
+export const ACEPTA = { logo: '.jpg,.jpeg,.tif,.tiff,image/jpeg,image/tiff', imagen: 'image/*', pdf: 'application/pdf,.pdf', imagen_o_pdf: 'image/*,application/pdf,.pdf', cualquiera: undefined }
 // Devuelve '' si el archivo sirve para ese campo, o el motivo por el que no.
 export function chequear(f, acepta = 'cualquiera') {
   if (f.size > MAX) return `${f.name} pesa más de 25 MB`
+  if (acepta === 'logo') { if (!/\.(jpe?g|tiff?)$/i.test(f.name)) return `${f.name}: el logo debe ser .jpg, .jpeg, .tif o .tiff`; if (f.size > 512 * 1024) return `${f.name} pesa ${Math.round(f.size / 1024)} KB y el máximo para el logo es 512 KB` }
   if (acepta === 'imagen' && !esImagen(f)) return `${f.name} no es una imagen`
   if (acepta === 'pdf' && !esPdf(f)) return `${f.name} no es un PDF`
   if (acepta === 'imagen_o_pdf' && !esImagen(f) && !esPdf(f)) return `${f.name} no es una imagen ni un PDF`

@@ -61,7 +61,7 @@ export function Provider({ children }) {
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
   const [niza, setNiza] = useLocal('niza2', NIZA_DEF)
-  const [descuentos, setDescuentos] = useLocal('descuentos_v2', DESC_DEF)
+  const [descuentos, setDescuentos] = useLocal('descuentos_v3', DESC_DEF)
   const [sistemas, setSistemas] = useLocal('sistemas_v1', SIS_DEF)
   const [incidentes, setIncidentes] = useLocal('incidentes_v1', [])
   const cambiarSistema = (id, estado, nota, publicar) => { const s0 = sistemas.find((x) => x.id === id); if (!s0) return; const ahora = new Date().toISOString()
@@ -82,7 +82,7 @@ export function Provider({ children }) {
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
   const present = (items) => { // presenta y devuelve el número asignado
     const n = String(seq); setSeq(seq + 1)
-    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo' })), ...e])
+    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas })), ...e])
     return n
   }
   return <Ctx.Provider value={{ estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
