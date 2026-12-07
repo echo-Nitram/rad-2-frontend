@@ -1,7 +1,9 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { usePaso } from '../lib/asist.js'
-import { chequear, ACEPTA } from '../lib/adjuntos.js'
+import { ACEPTA } from '../lib/adjuntos.js'
+import { analizar } from '../lib/corregir.js'
+import VistaPrevia from './VistaPrevia.jsx'
 export default function Wizard({ steps, step, setStep, onFinish, finishLabel = 'Agregar al carrito', saveNote = true }) {
   const n = steps.length
   usePaso(steps[step].name)
@@ -20,6 +22,14 @@ export default function Wizard({ steps, step, setStep, onFinish, finishLabel = '
 export const Field = ({ label, value, onChange, type = 'text', ph }) => (
   <label className="lbl">{label}<input type={type} value={value ?? ''} placeholder={ph} onChange={(e) => onChange(e.target.value)} /></label>)
 export const Total = ({ children }) => <div className="total"><span>Total</span><span>{children}</span></div>
-export const FileField = ({ label, value, onPick, acepta = 'cualquiera' }) => { const [err, setErr] = React.useState('')
-  return (<label className="lbl">{label}<input type="file" accept={ACEPTA[acepta]} onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const m = chequear(f, acepta); setErr(m); if (!m) onPick({ name: f.name, size: f.size, type: f.type }) }} />
-    {value && <span className="ok small">✓ {value.name} ({Math.max(1, Math.round(value.size / 1024))} KB)</span>}{err && <span className="warn small">{err}</span>}</label>) }
+export const FileField = ({ label, value, onPick, acepta = 'cualquiera' }) => { const [err, setErr] = React.useState(''); const [res, setRes] = React.useState(null); const [busy, setBusy] = React.useState(false)
+  const multi = acepta === 'pdf' || acepta === 'imagen_o_pdf'
+  const usar = (r) => { onPick({ name: r.archivo.name, size: r.archivo.size, type: r.archivo.type, cambios: r.cambios, prev: r.prev.slice(0, 2) }); setRes(null) }
+  const elegir = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setErr(''); setBusy(true)
+    try { const r = await analizar(fs, acepta); if (r.ok && !r.cambios.length && !r.avisos.length) usar(r); else setRes(r) } catch (x) { setErr('No pude leer el archivo: ' + (x.message || 'error')) }
+    setBusy(false) }
+  return (<><label className="lbl">{label}<input type="file" multiple={multi} accept={ACEPTA[acepta]} onChange={elegir} />
+    {busy && <span className="muted small">Revisando el archivo…</span>}
+    {value && <span className="ok small">✓ {value.name} ({Math.max(1, Math.round(value.size / 1024))} KB){value.cambios?.length ? ' · corregido' : ''}</span>}{err && <span className="warn small">{err}</span>}</label>
+    {value?.prev?.length > 0 && !res && <div className="row wrap">{value.prev.map((u, i) => <img key={i} src={u} alt={`Vista previa de ${value.name}`} style={{ maxWidth: 120, maxHeight: 150, border: '1px solid #d5dbe5', borderRadius: 6 }} />)}</div>}
+    {res && <VistaPrevia res={res} onUsar={usar} onCancelar={() => setRes(null)} />}</>) }

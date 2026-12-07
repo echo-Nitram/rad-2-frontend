@@ -6,7 +6,7 @@ export const getAdjuntos = () => lista
 export const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
 export const version = () => ver
 export const quitar = (id) => { const i = lista.findIndex((x) => x.id === id); if (i >= 0) { lista.splice(i, 1); emit() } }
-export const esImagen = (f) => /^image\//.test(f.type || '') || /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name)
+export const esImagen = (f) => /^image\//.test(f.type || '') || /\.(png|jpe?g|gif|webp|svg|bmp|tiff?)$/i.test(f.name)
 export const esPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
 export const ACEPTA = { logo: '.jpg,.jpeg,.tif,.tiff,image/jpeg,image/tiff', imagen: 'image/*', pdf: 'application/pdf,.pdf', imagen_o_pdf: 'image/*,application/pdf,.pdf', cualquiera: undefined }
 // Devuelve '' si el archivo sirve para ese campo, o el motivo por el que no.

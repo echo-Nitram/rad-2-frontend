@@ -1,5 +1,6 @@
 import { getAgente } from './asist.js'
-import { buscar, chequear } from './adjuntos.js'
+import { buscar } from './adjuntos.js'
+import { corregirTodo } from './corregir.js'
 export const RUTAS = { inicio: '/inicio', nuevo: '/nuevo', marca: '/marca', patente: '/patente', software: '/software', escrito: '/escrito', carrito: '/carrito', pago: '/pago', avisos: '/avisos', plazos: '/plazos', estudio: '/estudio' }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const esperar = async (p) => { for (let i = 0; i < 30; i++) { if (getAgente()?.pantalla === p) return true; await sleep(100) } return false }
@@ -24,8 +25,9 @@ export async function ejecutar(acciones, nav) {
         const r = g.irPaso(x.paso); out.push(r || `Fui al paso "${x.paso}".`); await sleep(120) }
       else if (a.n === 'adjuntar_archivo') { const g = getAgente(); const c = g?.archivos?.[x.campo]; if (!c) { out.push(`No hay un campo de archivo "${x.campo}" en la pantalla abierta.`); continue }
         const ad = buscar(x.archivo); if (!ad) { out.push(`No encontré el archivo "${x.archivo}" entre los adjuntos del chat.`); continue }
-        const m = chequear(ad, c.acepta); if (m) { out.push(`No lo cargué en ${c.d}: ${m}.`); continue }
-        c.set({ name: ad.name, size: ad.size, type: ad.type }); out.push(`Cargué ${ad.name} en ${c.d}.`) }
+        const r = await corregirTodo(ad.file, c.acepta); if (r.errores.length) { out.push(`No lo cargué en ${c.d}: ${r.errores.join(' ')}`); continue }
+        if (r.ocr) { out.push(`No lo cargué en ${c.d}: ${r.avisos.join(' ')}`); continue }
+        c.set({ name: r.archivo.name, size: r.archivo.size, type: r.archivo.type, cambios: r.cambios, prev: r.prev.slice(0, 2) }); out.push(`Cargué ${r.archivo.name} en ${c.d}.` + (r.cambios.length ? ` Lo corregí: ${r.cambios.join('; ')}.` : '')) }
       else if (a.n === 'agregar_clase') { const g = getAgente(); if (!g?.clase) { out.push('Para agregar clases abrí primero una solicitud de marca.'); continue } out.push(g.clase(x)) }
     } catch (e) { out.push('Falló una acción: ' + e.message) } }
   return out }
