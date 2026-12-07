@@ -3,9 +3,11 @@ import { TASAS, UI_VALOR, pesos, fmt, fmtUI } from './tasas.js'
 // Fuentes que usa el asistente. En el sistema real: documentos cargados por funcionarios + tasas desde SPO.
 export const FUENTES = [
   { id: 'tasas', n: 'Tasas en U.I.', s: `Sincronizado con SPO. U.I. ${UI_VALOR} al 1/12/2026.`, auto: true },
-  { id: 'guia', n: 'Guía de examen de marcas', s: 'Guía de examen y procedimiento de signos distintivos, versión 2024 (Circular 16/2024) · páginas indexadas por tramos' },
-  { id: 'c7', n: 'Circular 7/2026: herramientas de apoyo', s: 'Documentos como PDF con OCR, sin fotos; firmas no escaneadas' },
-  { id: 'c1-25', n: 'Circular 1/2025: registro de obras de software', s: 'Entrega de dos copias, integridad y número de seguimiento' },
+  { id: 'guia', n: 'Guía de examen de marcas', s: 'Guía de examen y procedimiento de signos distintivos, versión 2024 (Circular 16/2024) · páginas indexadas' },
+  { id: 'c7', n: 'Circular 7/2026: herramientas de apoyo a la gestión', s: 'Documentos digitalizados con OCR, solo PDF, sin fotografías; poderes legibles; dirección actualizada; certificados urgentes suspendidos · texto completo indexado' },
+  { id: 'c9', n: 'Circular 9/2026: agentes de la propiedad industrial', s: 'Poderes con vigencia de 10 años, firmas del agente y del mandante, escritos de recursos con firma letrada y timbre profesional ($270 hasta el 31/12/2026) · texto completo indexado' },
+  { id: 'gpat', n: 'Guía de procedimiento y examen de patentes (2018) y Guía del solicitante de patentes (2019)', s: 'Patentes de invención, modelos de utilidad y diseños industriales · páginas indexadas' },
+  { id: 'c1-25', n: 'Circular 1/2025: registro de obras de software', s: 'Entrega de dos ejemplares (medio físico o transferencia electrónica coordinada) con el número de seguimiento · texto completo indexado' },
   { id: 'c18', n: 'Circular 18/2024: descripciones de clase', s: 'Sin caracteres ocultos o de control' },
   { id: 'r6', n: 'Resolución 6/2026: vistas de interés', s: 'Plazo de respuesta a confirmar con DNPI' },
   { id: 'r7', n: 'Resolución 7/2026: Niza 2027', s: 'NCL 13-2027 desde el 1/1/2027' },

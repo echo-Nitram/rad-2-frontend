@@ -3,15 +3,17 @@
 import { TASAS, UI_VALOR } from '../src/data/tasas.js'
 import { TARIFARIO } from '../src/data/tarifario.js'
 import GUIA from '../src/data/guia.json' with { type: 'json' }
+import OTROS from '../src/data/docs.json' with { type: 'json' }
 // Búsqueda por palabras en la Guía de examen 2024 (188 páginas indexadas por tramos).
 const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const PARO = new Set('de la el los las un una unos unas y o a en por para con sin que se su sus al del lo es son como mas pero si no ya hay ser hacer puedo puede quiero necesito cuanto cuando donde cual cuales esta este esto estos tengo tiene tienen sobre entre desde hasta muy'.split(' '))
 const toks = (x) => norm(x).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !PARO.has(w)).map((w) => w.slice(0, 6))
-const DOCS = GUIA.map((c) => { const t = toks(c.t); const f = {}; t.forEach((w) => { f[w] = (f[w] || 0) + 1 }); return { ...c, f, n: t.length } })
+const MARCAS = 'Guía de examen y procedimiento de signos distintivos (DNPI, versión 2024, Circular 16/2024)'
+const DOCS = [...GUIA.map((c) => ({ ...c, d: MARCAS })), ...OTROS].map((c) => { const t = toks(c.t); const f = {}; t.forEach((w) => { f[w] = (f[w] || 0) + 1 }); return { ...c, f, n: t.length } })
 const DF = {}; DOCS.forEach((d) => Object.keys(d.f).forEach((w) => { DF[w] = (DF[w] || 0) + 1 }))
 const buscarGuia = (q, k = 4) => { const qs = [...new Set(toks(q))]; if (!qs.length) return []
-  return DOCS.map((d) => ({ d, s: qs.reduce((a, w) => a + (d.f[w] ? (1 + Math.log(d.f[w])) * Math.log(1 + DOCS.length / (DF[w] || 1)) : 0), 0) / Math.sqrt(d.n + 50) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, k).map((x) => x.d) }
-const guiaPrompt = (ext) => ext.length ? `\n\nExtractos de la Guía de examen y procedimiento de signos distintivos (DNPI, versión 2024, Circular 16/2024). Usalos para responder y citá la página (p. N). La guía no es fuente de derecho ni vinculante; si no alcanza para contestar, decilo:\n${ext.map((c) => `[p. ${c.p}] ${c.t.slice(0, 1800)}`).join('\n---\n')}` : ''
+  return DOCS.map((d) => ({ d, s: qs.reduce((a, w) => a + (d.f[w] ? (1 + Math.log(d.f[w])) * Math.log(1 + DOCS.length / (DF[w] || 1)) : 0), 0) / Math.sqrt(d.n + 50) * (/^Circular/.test(d.d) ? 2 : 1) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, k).map((x) => x.d) }
+const guiaPrompt = (ext) => ext.length ? `\n\nExtractos de documentos oficiales de la DNPI (guías y circulares). Usalos para responder y citá el documento y la página (p. N). Las guías no son fuente de derecho ni vinculantes; las circulares sí obligan a los usuarios. Si no alcanza para contestar, decilo:\n${ext.map((c) => `[${c.d} · p. ${c.p}] ${c.t.slice(0, 1800)}`).join('\n---\n')}` : ''
 const MODELO = process.env.ASISTENTE_MODEL || 'anthropic/claude-haiku-5.5'
 const PANT = { '/inicio': 'Inicio', '/nuevo': 'Nueva solicitud', '/marca': 'Solicitud de marca', '/patente': 'Patente, modelo o diseño', '/software': 'Registro de software', '/escrito': 'Escritos', '/carrito': 'Carrito', '/pago': 'Pago (pasarela de Antel)', '/confirmacion': 'Confirmación', '/avisos': 'Avisos', '/plazos': 'Plazos', '/estudio': 'Estudios', '/enlaces': 'Enlaces' }
 const sistema = (info, notas, ext = []) => `Sos el asistente de RAD 2.0, el sistema de presentación en línea de la Dirección Nacional de la Propiedad Industrial (DNPI) de Uruguay. Respondé en español rioplatense (vos), claro y breve (máximo 5 oraciones o una lista corta). Ayudás a completar solicitudes de marcas, patentes, modelos y diseños, registro de software y escritos, y a entender costos, plazos y avisos.
