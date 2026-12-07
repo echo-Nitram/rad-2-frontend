@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { pantalla, PASOS } from '../data/conocimiento.js'
 import { useStore } from '../lib/store.jsx'
 import { useReg } from '../lib/asist.js'
 import { preguntar } from '../lib/ia.js'
+import { ejecutar } from '../lib/agente.js'
 export default function Assistant() {
-  const { pathname } = useLocation(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
+  const { pathname } = useLocation(); const nav = useNavigate(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
   const st = useStore(); const P = pantalla(pathname)
   const info = { ruta: pathname, paso: reg.paso, ctxNombre: st.ctxEstudio?.nombre || 'Personal', esEstudio: st.ctx !== 'personal', carrito: st.cart.length, avisos: st.avisos.filter((a) => a.estado === 'Sin abrir').length, puedeNotificarse: st.perm('notificarse') }
   const SUG = P.sug
@@ -28,9 +29,10 @@ export default function Assistant() {
     const paso = () => { i += 4; setMsgs((m) => m.map((x, k) => (k === m.length - 1 ? { ...x, t: x.full.slice(0, i), done: i >= x.full.length } : x))); if (i < r.t.length) T(paso, 16) }
     paso() }
   const responderCon = (r) => { setBusy(true); T(() => mostrar(r), 500 + Math.min(r.t.length * 4, 600)) }
-  const say = async (t) => { if (!t.trim() || busy) return; const hist = [...msgs.filter((m) => m.r && m.full !== undefined || m.r === 'u').map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.full ?? m.t })), { role: 'user', content: t }]
+  const say = async (t) => { if (!t.trim() || busy) return; const hist = [...msgs.filter((m) => m.r && m.full !== undefined || m.r === 'u').map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: (m.full ?? m.t) + (m.acc ? ' [Acciones hechas: ' + m.acc.join(' ') + ']' : '') })), { role: 'user', content: t }]
     setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); setBusy(true)
-    const r = await preguntar(hist, { ...info, niza: st.niza?.version, descuentos: (() => { const L = (st.descuentos || []).filter((d) => d.activo).map((d) => `${d.nombre} ${d.pct}% en ${Object.keys(d.aplica || {}).filter((k) => d.aplica[k]).join(', ') || 'ningún servicio'}`); return L.length ? 'Hoy: ' + L.join('; ') + '.' : 'Hoy no hay descuentos activos.' })() }); mostrar({ r: 'a', ...r }) }
+    const r = await preguntar(hist, { ...info, niza: st.niza?.version, descuentos: (() => { const L = (st.descuentos || []).filter((d) => d.activo).map((d) => `${d.nombre} ${d.pct}% en ${Object.keys(d.aplica || {}).filter((k) => d.aplica[k]).join(', ') || 'ningún servicio'}`); return L.length ? 'Hoy: ' + L.join('; ') + '.' : 'Hoy no hay descuentos activos.' })() }); const res = r.acciones?.length ? await ejecutar(r.acciones, nav) : []
+    mostrar({ r: 'a', ...r, t: r.t || (res.length ? 'Listo.' : r.t), acc: res.length ? res : undefined }) }
   const run = (a) => { if (busy) return; setMsgs((m) => [...m, { r: 'u', t: a.label }]); responderCon({ r: 'a', t: a.run() }) }
   const addC = (n) => { onClase?.(n); setMsgs((m) => [...m, { r: 'a', t: `Listo, agregué la clase ${n}. Elegí las opciones que apliquen en el paso de clases.`, done: true }]) }
   return (<section className="card nopad side">
@@ -40,7 +42,7 @@ export default function Assistant() {
       {on ? <>
         <div className="row wrap">{actions.map((a) => <button key={a.label} className="btn2 sm" onClick={() => run(a)}>{a.label}</button>)}</div>
         <div className="chatbox" aria-live="polite">
-          {msgs.map((m, i) => <div key={i} className={'msg ' + m.r + (m.nota ? ' nota' : '')}>{m.t}{m.r === 'a' && m.src && m.done && <div className="muted small">Fuente: {m.src}</div>}
+          {msgs.map((m, i) => <div key={i} className={'msg ' + m.r + (m.nota ? ' nota' : '')}>{m.t}{m.acc && m.done && <div className="soft small" style={{ marginTop: 6 }}>{m.acc.map((x, k) => <div key={k}>✓ {x}</div>)}</div>}{m.r === 'a' && m.src && m.done && <div className="muted small">Fuente: {m.src}</div>}
             {m.clases && m.done && onClase && <div className="row wrap" style={{ marginTop: 6 }}>{m.clases.map((n) => <button key={n} className="btn2 sm" onClick={() => addC(n)}>+ Agregar clase {n}</button>)}</div>}</div>)}
           {busy && <div className="msg a typing" aria-label="El asistente está escribiendo"><i /><i /><i /></div>}
           <div ref={fin} />

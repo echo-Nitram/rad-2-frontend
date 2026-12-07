@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total } from '../components/Wizard.jsx'
-import { useAcciones } from '../lib/asist.js'
+import { useAcciones, useAgente } from '../lib/asist.js'
 import ClasesPicker from '../components/ClasesPicker.jsx'
 import { NIZA, descripcion, vacia } from '../data/niza.js'
 import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO } from '../lib/store.jsx'
@@ -60,6 +60,20 @@ export default function Marca() {
     setErr('');
     addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', lineas }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
     clearDraft(dk); nav('/carrito') }
+  const irPaso = (x) => { const nom = steps.map((s) => s.name); const i = x === 'siguiente' ? Math.min(step + 1, nom.length - 1) : x === 'atras' ? Math.max(step - 1, 0) : nom.indexOf(x); if (i < 0) return `No existe el paso "${x}". Pasos: ${nom.join(', ')}.`; setStep(i) }
+  const claseAg = ({ numero, opciones, descripcion_personalizada: dp }) => { const k = NIZA[(numero | 0) - 1]; if (!k) return `La clase ${numero} no existe (son 1 a 45).`
+    const w = (opciones || []).map((o) => String(o).toLowerCase()); const sel = k.ops.map((o, i) => (w.some((t) => o.toLowerCase().includes(t)) ? i : -1)).filter((i) => i >= 0)
+    const c = dp && !sel.length ? { n: k.n, sel: [], custom: String(dp).slice(0, 500) } : { n: k.n, sel, custom: null }
+    setF((x) => ({ ...x, clases: [...x.clases.filter((y) => y.n !== k.n), c].sort((a, b) => a.n - b.n) }))
+    return c.custom !== null ? `Agregué la clase ${k.n} (${k.t}) con descripción personalizada.` : sel.length ? `Agregué la clase ${k.n} (${k.t}) con ${sel.length} opción(es) de la lista.` : `Agregué la clase ${k.n} (${k.t}) sin opciones: elegilas en el paso Clases.` }
+  const C = (d, k, extra = {}) => ({ d, v: f[k], set: set(k), ...extra })
+  useAgente({ pantalla: 'marca', paso: steps[step].name, pasos: steps.map((s) => s.name), irPaso, clase: claseAg,
+    extra: { clases: f.clases.map((c) => `${c.n}${c.custom !== null ? ' (personalizada)' : c.sel.length ? ` (${c.sel.length} opciones)` : ' (sin opciones)'}`), titular_guardados: titulares.map((t) => t.titular), puede_presentar_por: ctx === 'personal' ? ['titular', 'otro'] : ['estudio', 'titular'] },
+    campos: { titular: C('Nombre o razón social del titular', 'titular'), doc: C('Documento del titular (RUT, cédula o pasaporte)', 'doc'), email: C('Correo del titular', 'email'), tel: C('Teléfono', 'tel'), pais: C('País de residencia', 'pais'), dir: C('Dirección', 'dir'), depto: C('Departamento', 'depto'), cp: C('Código postal', 'cp'),
+      nombre: C('Denominación de la marca', 'nombre'), tipo_signo: { d: 'Tipo de signo', v: f.mixta ? 'mixta' : 'denominativa', valores: ['denominativa', 'mixta'], set: (v) => set('mixta')(v === 'mixta') },
+      colores: C('Colores reivindicados (solo mixta)', 'colores'), trad: C('Traducción o transliteración', 'trad'), obs: C('Observaciones', 'obs'),
+      agente: C('Quién presenta', 'agente', { valores: ctx === 'personal' ? ['titular', 'otro'] : ['estudio', 'titular'] }), agenteNum: C('Nº de agente (si presenta un agente)', 'agenteNum'), prio: C('Prioridad extranjera (país, fecha y número)', 'prio'),
+      titular_soy_yo: { d: 'true para usar los datos de ID Uruguay de quien está en sesión como titular', v: '', valores: [true], set: () => setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })) } } })
   useAcciones({ onClase: (n) => setF((x) => (x.clases.some((c) => c.n === n) ? x : { ...x, clases: [...x.clases, { n, sel: [], custom: null }].sort((a, b) => a.n - b.n) })), actions: [{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })); return `Listo: completé el titular con tus datos de ID Uruguay (${YO.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }] })
   return (<div className="stack">
     <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} />

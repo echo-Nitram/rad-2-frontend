@@ -21,7 +21,25 @@ Datos del sistema:
 - Estudios: se solicitan y los aprueba DNPI; los colaboradores se invitan por correo o cédula y aceptan con ID Uruguay. Permisos: Preparar, Pagar, Presentar, Notificarse, Administrar usuarios. Quien se va pierde el acceso; los expedientes quedan en el estudio.
 - Borradores: se guardan solos y duran 7 días.
 
-Contexto actual del usuario: pantalla "${PANT[info.ruta] || info.ruta}"${info.paso ? `, paso "${info.paso}"` : ''}. Actúa ${info.esEstudio ? 'en nombre del estudio ' + info.ctxNombre : 'a título personal'}. Carrito: ${info.carrito} ítem(s). Avisos sin abrir: ${info.avisos}.${notas.length ? `\n\nNotas cargadas por funcionarios de DNPI (tienen prioridad sobre lo anterior):\n${notas.map((n) => '- ' + n).join('\n')}` : ''}`
+Contexto actual del usuario: pantalla "${PANT[info.ruta] || info.ruta}"${info.paso ? `, paso "${info.paso}"` : ''}. Actúa ${info.esEstudio ? 'en nombre del estudio ' + info.ctxNombre : 'a título personal'}. Carrito: ${info.carrito} ítem(s). Avisos sin abrir: ${info.avisos}.${agentePrompt(info)}${notas.length ? `\n\nNotas cargadas por funcionarios de DNPI (tienen prioridad sobre lo anterior):\n${notas.map((n) => '- ' + n).join('\n')}` : ''}`
+const agentePrompt = (info) => `
+
+PODÉS ACTUAR EN EL SISTEMA con herramientas (ir_a, completar_campos, cambiar_paso, agregar_clase). Reglas:
+1. Si la persona quiere hacer un trámite (registrar una marca, una patente, software, un escrito), abrí la pantalla con ir_a y preguntale lo que falta, de a pocas cosas por vez (máximo 3 preguntas) y en orden.
+2. En cuanto tengas datos, cargalos con completar_campos usando solo las claves del formulario abierto. Podés cargar varios campos a la vez.
+3. Nunca inventes datos personales ni decidas por la persona lo que no dijo (nombre de la marca, documento, dirección, etc.): si falta, preguntá. Los valores van exactos, sin completar de más.
+4. Para clases de Niza usá agregar_clase con el número y palabras clave de lo que vende o hace; si ninguna opción de la lista calza, mandá descripcion_personalizada.
+5. Cuando un paso esté completo, pasá al siguiente con cambiar_paso. Después de actuar, contá en 1 o 2 oraciones qué cargaste y qué falta.
+6. NUNCA presentes, pagues ni agregues al carrito: eso lo hace siempre la persona. Cuando todo esté listo, pedile que revise el paso Revisar y toque el botón.
+7. Datos de ID Uruguay de quien está en sesión: ${info.yo ? `${info.yo.nombre}, documento ${info.yo.doc}, correo ${info.yo.email}` : 'no disponibles'}. Usalos solo si la persona dice que el titular es ella o él (completar_campos con titular_soy_yo: true).
+8. Si no hay formulario abierto y piden cargar datos, primero abrilo con ir_a.
+${info.agente ? `Formulario abierto: ${info.agente.pantalla}, paso "${info.agente.paso}" (pasos: ${(info.agente.pasos || []).join(', ')}).\nCampos (clave | qué es | valores permitidos | valor actual):\n${(info.agente.campos || []).map((c) => `- ${c.k} | ${c.d}${c.valores ? ' | ' + c.valores.join('/') : ''} | ${c.v || '(vacío)'}`).join('\n')}${info.agente.extra ? `\nOtros datos: ${JSON.stringify(info.agente.extra).slice(0, 600)}` : ''}` : 'No hay ningún formulario abierto.'}`
+const TOOLS = [
+  { name: 'ir_a', description: 'Navega a una pantalla del sistema.', input_schema: { type: 'object', properties: { destino: { type: 'string', enum: ['inicio', 'nuevo', 'marca', 'patente', 'software', 'escrito', 'carrito', 'avisos', 'plazos', 'estudio'] } }, required: ['destino'] } },
+  { name: 'completar_campos', description: 'Carga datos en el formulario abierto. Claves y valores exactos según la lista de campos.', input_schema: { type: 'object', properties: { campos: { type: 'object', additionalProperties: true } }, required: ['campos'] } },
+  { name: 'cambiar_paso', description: 'Cambia de paso del formulario abierto: "siguiente", "atras" o el nombre del paso.', input_schema: { type: 'object', properties: { paso: { type: 'string' } }, required: ['paso'] } },
+  { name: 'agregar_clase', description: 'Agrega una clase de Niza a la solicitud de marca abierta.', input_schema: { type: 'object', properties: { numero: { type: 'integer', minimum: 1, maximum: 45 }, opciones: { type: 'array', items: { type: 'string' }, description: 'Palabras clave para marcar opciones de la lista de la clase' }, descripcion_personalizada: { type: 'string' } }, required: ['numero'] } },
+]
 const corto = (s, n) => String(s ?? '').slice(0, n)
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST' })
@@ -30,26 +48,30 @@ export default async function handler(req, res) {
     const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: corto(m.content, 600) })).filter((m) => m.content)
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'sin mensaje' })
     const i = b.info || {}
-    const info = { ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80), descuentos: corto(i.descuentos, 300) }
+    const ag = b.info?.agente; const agente = ag && typeof ag === 'object' ? { pantalla: corto(ag.pantalla, 20), paso: corto(ag.paso, 40), pasos: (Array.isArray(ag.pasos) ? ag.pasos : []).slice(0, 12).map((x) => corto(x, 40)), extra: ag.extra, campos: (Array.isArray(ag.campos) ? ag.campos : []).slice(0, 40).map((c) => ({ k: corto(c.k, 30), d: corto(c.d, 120), valores: Array.isArray(c.valores) ? c.valores.slice(0, 6).map(String) : undefined, v: corto(c.v, 160) })) } : undefined
+    const yo = b.info?.yo && typeof b.info.yo === 'object' ? { nombre: corto(b.info.yo.nombre, 80), doc: corto(b.info.yo.doc, 30), email: corto(b.info.yo.email, 80) } : undefined
+    const info = { agente, yo, ruta: corto(i.ruta, 40), paso: corto(i.paso, 40), ctxNombre: corto(i.ctxNombre, 60), esEstudio: !!i.esEstudio, carrito: Number(i.carrito) || 0, avisos: Number(i.avisos) || 0, niza: corto(i.niza, 80), descuentos: corto(i.descuentos, 300) }
     let acum = 0; const notas = (Array.isArray(b.notas) ? b.notas : []).map((n) => corto(n, 1500)).filter((n) => (acum += n.length) < 6000)
-    const sys = sistema(info, notas); let r, j, t
+    const sys = sistema(info, notas); let r, j, t, acciones = []
     if (process.env.ANTHROPIC_API_KEY) { // directo a la API de Anthropic
       const m = process.env.ASISTENTE_MODEL_ANTHROPIC || 'claude-haiku-5-5'
-      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: m, max_tokens: 1500, thinking: { type: 'disabled' }, system: sys, messages: msgs }) })
+      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: m, max_tokens: 1500, thinking: { type: 'disabled' }, system: sys, tools: TOOLS, messages: msgs }) })
       if (!r.ok) return res.status(502).json({ error: 'anthropic ' + r.status, detalle: corto(await r.text(), 300) })
-      j = await r.json(); t = j.content?.map((c) => c.text || '').join('')
+      j = await r.json(); t = j.content?.map((c) => c.text || '').join(''); acciones = (j.content || []).filter((c) => c.type === 'tool_use').map((c) => ({ n: c.name, a: c.input }))
       var modelo = m
     } else {
       const key = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN
       if (!key) return res.status(503).json({ error: 'sin credenciales' })
       r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model: MODELO, max_tokens: 500, temperature: 0.3, messages: [{ role: 'system', content: sys }, ...msgs] }) })
+        body: JSON.stringify({ model: MODELO, max_tokens: 1200, temperature: 0.3, tools: TOOLS.map((x) => ({ type: 'function', function: { name: x.name, description: x.description, parameters: x.input_schema } })), messages: [{ role: 'system', content: sys }, ...msgs] }) })
       if (!r.ok) return res.status(502).json({ error: 'gateway ' + r.status, detalle: corto(await r.text(), 300) })
-      j = await r.json(); t = j.choices?.[0]?.message?.content
+      j = await r.json(); t = j.choices?.[0]?.message?.content; acciones = (j.choices?.[0]?.message?.tool_calls || []).map((c) => { let a = {}; try { a = JSON.parse(c.function?.arguments || '{}') } catch {} return { n: c.function?.name, a } })
       var modelo = MODELO.split('/').pop()
     }
-    if (!t) return res.status(502).json({ error: 'respuesta vacía', detalle: corto(JSON.stringify(j), 400) })
+    acciones = acciones.filter((a) => TOOLS.some((x) => x.name === a.n) && a.a && typeof a.a === 'object').slice(0, 8)
+    t = t || ''
+    if (!t && !acciones.length) return res.status(502).json({ error: 'respuesta vacía', detalle: corto(JSON.stringify(j), 400) })
     const clases = [...t.matchAll(/\[\[clase:(\d{1,2})\]\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= 45).slice(0, 3)
-    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, src: 'Asistente con IA (' + modelo + ')' })
+    res.status(200).json({ t: t.replace(/\s*\[\[clase:\d+\]\]/g, '').trim(), clases: clases.length ? clases : undefined, acciones: acciones.length ? acciones : undefined, src: 'Asistente con IA (' + modelo + ')' })
   } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
 }

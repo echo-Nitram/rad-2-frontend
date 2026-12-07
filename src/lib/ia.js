@@ -1,3 +1,5 @@
+import { snapshot } from './agente.js'
+import { YO } from './store.jsx'
 import { responder } from '../data/conocimiento.js'
 export const leerNotas = () => { try { return (JSON.parse(localStorage.getItem('notas_asist')) || []).filter((n) => n.on) } catch { return [] } }
 // Pregunta al asistente real (/api/asistente). Si no está disponible, responde con las reglas locales.
@@ -7,7 +9,7 @@ export async function preguntar(historial, info) {
     const sis = JSON.parse(localStorage.getItem('sistemas_v1') || '[]'); if (sis.find((x) => x.id === 'ia')?.estado === 'Caído') throw new Error('marcado como caído')
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000)
     const r = await fetch('/api/asistente', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
-      body: JSON.stringify({ messages: historial, info, notas: leerNotas().map((n) => n.t) }) })
+      body: JSON.stringify({ messages: historial, info: { ...info, agente: snapshot(), yo: YO }, notas: leerNotas().map((n) => n.t) }) })
     clearTimeout(to)
     if (!r.ok) throw new Error('http ' + r.status)
     const j = await r.json(); if (!j.t) throw new Error('vacío')
