@@ -49,3 +49,22 @@ export function conDescuento(lineas, sel, reglas) {
   const extra = act.filter((r) => por[r.id]).map((r) => ({ label: `Descuento ${r.nombre} (${r.pct}%)`, ui: -Math.round(por[r.id] * 1e6) / 1e6, k: 'desc' }))
   return [...lineas, ...extra]
 }
+
+// Tasas PCT (SPO, dic. 2026). Transmisión en U.I.; presentación internacional y búsqueda en U$S.
+export const USD_VALOR = 42.45 // U$S al 7/12/2026 (SPO)
+export const PCT = {
+  transmision: { label: 'Tasa de transmisión PCT', ui: 672.62135, k: 'PCT601' },
+  presentacion: { pdf: { label: 'Presentación internacional PCT (PDF)', usd: 1416, k: 'PCT602' }, docx: { label: 'Presentación internacional PCT (DOCX)', usd: 1291, k: 'PCT604' } },
+  busqueda: [
+    { id: 'chile', label: 'Chile', usd: 2000, red: 400, redTxt: 'persona física uruguaya o persona jurídica', k: 'PCT606' },
+    { id: 'chileU', label: 'Chile (universidad uruguaya)', usd: 300, k: 'PCT608' },
+    { id: 'espana', label: 'España', usd: 2237, red: 506.25, redTxt: 'persona física uruguaya', k: 'PCT609' },
+    { id: 'epo', label: 'EPO', usd: 2237, red: 506.25, redTxt: 'persona física uruguaya', k: 'PCT613' },
+    { id: 'brasil', label: 'Brasil', usd: 470, red: 235, redTxt: 'persona física, pyme, cooperativa, académica, sin fines de lucro o pública', k: 'PCT611' },
+    { id: 'usa', label: 'USA', usd: 2400, red: 960, redTxt: 'pequeña empresa (USPTO)', k: 'PCT615' },
+    { id: 'usaMicro', label: 'USA (micro empresa USPTO)', usd: 480, k: 'PCT617' },
+    { id: 'singapur', label: 'Singapur', usd: 1816, k: 'PCT618' },
+    { id: 'japon', label: 'Japón', usd: 1059, red: 896, redTxt: 'pyme o académica con traducción al japonés', k: 'PCT619' },
+  ],
+}
+export const usdAUI = (usd) => (usd * USD_VALOR) / UI_VALOR
