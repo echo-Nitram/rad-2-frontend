@@ -50,10 +50,10 @@ const AVISOS = [
   { id: 'a4', ctx: 'personal', tag: 'Requerimiento', t: 'Requerimiento · 000003 · Gestor de turnos', plazo: '15/12', estado: 'Sin abrir' },
 ]
 const EJEMPLOS = [
-  { n: '000001', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12', ctx: 'e1', pago: 'Acreditado' },
-  { n: '000002', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27', ctx: 'e1', pago: 'Acreditado' },
-  { n: '000003', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—', ctx: 'personal', pago: 'Sin costo' },
-  { n: '000004', t: 'NAVEGA', k: 'Marca denominativa', e: 'Presentado', p: '—', ctx: 'e2', pago: 'Acreditado' },
+  { n: '000001', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12', ctx: 'e1', pago: 'Acreditado', f: '2026-11-12', hist: [{ f: '2026-11-12', x: 'Presentado' }, { f: '2026-11-13', x: 'Pago acreditado' }, { f: '2026-12-02', x: 'Estado: Vista de forma' }] },
+  { n: '000002', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27', ctx: 'e1', pago: 'Acreditado', f: '2026-03-10', hist: [{ f: '2026-03-10', x: 'Presentado' }, { f: '2026-03-11', x: 'Pago acreditado' }, { f: '2026-07-20', x: 'Estado: Concedida' }] },
+  { n: '000003', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—', ctx: 'personal', pago: 'Sin costo', f: '2026-10-05', hist: [{ f: '2026-10-05', x: 'Presentado' }, { f: '2026-10-08', x: 'Estado: En examen de forma' }] },
+  { n: '000004', t: 'NAVEGA', k: 'Marca denominativa', e: 'Presentado', p: '—', ctx: 'e2', pago: 'Acreditado', f: '2026-11-28', hist: [{ f: '2026-11-28', x: 'Presentado' }, { f: '2026-11-29', x: 'Pago acreditado' }] },
 ]
 export function Provider({ children }) {
   const [cart, setCart] = useLocal('cart2', [])
@@ -81,9 +81,9 @@ export function Provider({ children }) {
   const perm = (k) => ctx === 'personal' || !!ctxEstudio?.miembros.find((m) => m.doc === YO.doc)?.perms[k]
   const addToCart = (item) => setCart((c) => [...c, { ...item, ctx, id: Date.now() + Math.random() }])
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
-  const present = (items) => { // presenta y devuelve los números asignados, uno por trámite, separados por guion
+  const present = (items) => { const hoyISO = new Date().toISOString().slice(0, 10); // presenta y devuelve los números asignados, uno por trámite, separados por guion
     const nums = items.map((_, k) => String(seq + k)); setSeq(seq + items.length)
-    setExps((e) => [...items.map((i, k) => ({ n: nums[k], t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas })), ...e])
+    setExps((e) => [...items.map((i, k) => ({ n: nums[k], t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas, titulo: i.t, lineas: (i.lineas || []).map((l) => ({ label: l.label, ui: l.ui })), datos: i.datos, ref: i.ref, f: hoyISO, hist: [{ f: hoyISO, x: 'Presentado' }, ...(i.lineas?.some((l) => l.ui > 0) ? [{ f: hoyISO, x: 'Pago acreditado' }] : [])] })), ...e])
     return nums.join('-')
   }
   const quien = (n) => (n === YO.nombre ? (perfil.nombre || n) : n); const miDoc = perfil.doc || YO.doc

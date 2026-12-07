@@ -68,11 +68,11 @@ function Simulador() {
   const [exp, setExp] = useState(''); const [estado, setEstado] = useState(ESTADOS[1]); const [tipo, setTipo] = useState('Vista de forma'); const [pres, setPres] = useState(false); const [msg, setMsg] = useState('')
   const x = allExps.find((y) => y.n === exp)
   const cambiar = () => { if (!x) { setMsg('Elegí un expediente.'); return } if (estado === x.e) { setMsg('El expediente ya está en ese estado.'); return }
-    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, e: estado } : y)))
+    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, e: estado, hist: [...(y.hist || []), { f: new Date().toISOString().slice(0, 10), x: 'Estado: ' + estado }] } : y)))
     setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: 'Cambio de estado', t: `${estado} · ${x.n} · ${x.t}`, plazo: '', estado: 'Sin abrir' }, ...allAvisos])
     log(`Simulador de IPAS · expediente ${x.n}: estado a "${estado}"`); setMsg(`Listo: ${x.n} pasó a "${estado}" y el titular recibió el aviso.`) }
   const emitir = () => { if (!x) { setMsg('Elegí un expediente.'); return }
-    setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: tipo, t: `${tipo} · ${x.n} · ${x.t}`, plazo: addBiz(pres ? 6 : 3), estado: 'Sin abrir' }, ...allAvisos]); log(`Simulador de IPAS · notificación "${tipo}" al expediente ${x.n}`); setMsg(`Listo: se emitió "${tipo}" para ${x.n}.`) }
+    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, hist: [...(y.hist || []), { f: new Date().toISOString().slice(0, 10), x: 'Notificación: ' + tipo }] } : y))); setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: tipo, t: `${tipo} · ${x.n} · ${x.t}`, plazo: addBiz(pres ? 6 : 3), estado: 'Sin abrir' }, ...allAvisos]); log(`Simulador de IPAS · notificación "${tipo}" al expediente ${x.n}`); setMsg(`Listo: se emitió "${tipo}" para ${x.n}.`) }
   return (<div className="stack"><h1>Simulador de IPAS</h1>
     <div className="warn card small"><b>Solo para probar la maqueta.</b> En el sistema real IPAS decide los estados y emite las notificaciones (con su texto y adjuntos) y se las envía a RAD. Acá se simulan para ver cómo las recibe el cliente.</div>
     <label className="lbl">Expediente<select value={exp} onChange={(e) => { setExp(e.target.value); setMsg('') }} style={{ height: 48 }}><option value="">Elegí un expediente</option>{allExps.map((y) => <option key={y.n} value={y.n}>{y.n} · {y.t} ({y.e}) · {dueno(y.ctx, estudios)}</option>)}</select></label>

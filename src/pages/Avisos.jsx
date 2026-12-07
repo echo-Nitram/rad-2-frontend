@@ -1,12 +1,14 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useStore, YO } from '../lib/store.jsx'
 export default function Avisos() {
   const { avisos, allAvisos, setAvisos, ctx, ctxEstudio, perm, perfil, quien } = useStore()
   const [id, setId] = useState(null); const [ok, setOk] = useState(false)
-  const est = ctx !== 'personal'
+  const est = ctx !== 'personal'; const [sp] = useSearchParams()
   const resp = quien(ctxEstudio?.miembros.find((m) => m.perms.admin)?.nombre)
   const abrir = (a) => { setId(a.id); setOk(false)
     if (a.estado === 'Sin abrir' && perm('notificarse')) setAvisos(allAvisos.map((x) => (x.id === a.id ? { ...x, estado: 'Notificada', por: perfil.nombre || YO.nombre, fecha: new Date().toLocaleString('es-UY') } : x))) }
+  useEffect(() => { const q = sp.get('a'); const x = q && avisos.find((y) => y.id === q); if (x) abrir(x) }, [])
   const a = avisos.find((x) => x.id === id)
   if (!a) return (<div className="narrow stack"><h1>Avisos</h1>
     {est && <div className="soft small">Las notificaciones son del estudio. Se da por notificado al estudio cuando cualquier persona con permiso Notificarse abre el aviso, o al vencer el plazo. El responsable del estudio ({resp}) recibe además un correo.</div>}
