@@ -6,7 +6,7 @@ export default function ClasesPicker({ value, onChange, niza, resumen }) {
   const upsert = (n, patch) => { const nx = { ...(get(n) || { n, sel: [], custom: null }), ...patch }
     const sinNada = nx.custom === null && !nx.sel.length
     onChange(sinNada ? value.filter((c) => c.n !== n) : get(n) ? value.map((c) => (c.n === n ? nx : c)) : [...value, nx].sort((a, b) => a.n - b.n)) }
-  const banner = (<div className="soft small">Clasificación de Niza en uso: <b>{niza.version}</b>. Fuente de la lista: {niza.fuente === 'IPAS' ? 'IPAS' : 'versión pública de OMPI'}. Son 45 clases: 34 de productos y 11 de servicios. <a href="https://nclpub.wipo.int" target="_blank" rel="noreferrer">Ver la versión pública de OMPI ↗</a></div>)
+  const banner = (<div className="soft small">Clasificación de Niza en uso: <b>{new Date().toISOString().slice(0, 10) >= '2027-01-01' ? 'Niza 13.ª edición, versión 2027 (NCL 13-2027)' : niza.version}</b>. Fuente de la lista: {niza.fuente === 'IPAS' ? 'IPAS' : 'versión pública de OMPI'}. Son 45 clases: 34 de productos y 11 de servicios. <a href="https://nclpub.wipo.int" target="_blank" rel="noreferrer">Ver la versión pública de OMPI ↗</a></div>)
   if (open) { const k = NIZA[open - 1]; const c = get(open) || { n: open, sel: [], custom: null }
     const tog = (i) => upsert(open, { sel: c.sel.includes(i) ? c.sel.filter((x) => x !== i) : [...c.sel, i].sort((a, b) => a - b) })
     return (<div className="stack">{banner}<button className="lnk btnlink" onClick={() => setOpen(null)}>← Volver a las clases</button>
@@ -18,7 +18,7 @@ export default function ClasesPicker({ value, onChange, niza, resumen }) {
         <button className="btn2" onClick={() => upsert(open, { custom: descripcion(c) })}>Editar la descripción completa</button>
         <div className="muted small">Al editarla, la descripción queda marcada como "Personalizado" y no coincide con la lista oficial.</div></>
       : <>
-        <label className="lbl">Tu descripción<div className="descp"><span>Personalizado:</span><textarea aria-label="Descripción personalizada" value={c.custom} onChange={(e) => upsert(open, { custom: e.target.value })} /></div></label>
+        <label className="lbl">Tu descripción<div className="descp"><span>Personalizado:</span><textarea aria-label="Descripción personalizada" value={c.custom} onChange={(e) => upsert(open, { custom: e.target.value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u2028-\u202F\u2060\uFEFF]/g, '') })} /></div></label>
         <div className="warn card small">La descripción empieza siempre con "Personalizado". DNPI puede pedirte que la ajustes si no es clara y precisa.</div>
         <button className="btn2" onClick={() => upsert(open, { custom: null })}>Volver a las opciones de la lista</button></>}
       <button className="btn" onClick={() => setOpen(null)}>Listo</button></div>) }

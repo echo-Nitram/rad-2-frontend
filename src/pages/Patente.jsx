@@ -22,6 +22,7 @@ export default function Patente() {
   const plazoPrio = tipo === 'diseno' ? 6 : 12; const nPal = palabras(resumen)
   const avisoTitulo = /\b(marca|®|™|s\.?a\.?|ltda)\b/i.test(titulo) ? 'El título no puede incluir marcas, nombres comerciales ni expresiones de fantasía.' : ''
   const prioFuera = prio.usa && prio.fecha && prio.fecha < mesesAtras(hoy(), plazoPrio) ? `La prioridad tiene más de ${plazoPrio} meses: el plazo para reclamarla venció.` : ''
+  const pctBase = rel.modo === 'pct' ? (rel.prio || rel.fecha) : ''; const pctVence = pctBase ? mesesAtras(pctBase, -30) : ''; const pctVencido = !!pctVence && pctVence < hoy()
   const upS = (i, k) => (x) => setSols(sols.map((y, j) => (j === i ? { ...y, [k]: x } : y)))
   const steps = [
     { name: 'Tipo', title: 'Tipo de solicitud', body: <>{TIPOS.map(([k, t]) => <button key={k} className={'chip ' + (tipo === k ? 'sel' : '')} onClick={() => setTipo(k)}>{t}</button>)}
@@ -39,8 +40,9 @@ export default function Patente() {
     { name: 'Prioridad y relación', title: 'Prioridad y solicitudes relacionadas', body: <>
       <label className="lbl row"><input type="checkbox" checked={prio.usa} onChange={(e) => setPrio({ ...prio, usa: e.target.checked })} /> Reivindico prioridad de una solicitud anterior</label>
       {prio.usa && <><div className="muted small">Plazo: {plazoPrio} meses desde la fecha de la primera solicitud.</div><Field label="País u oficina" value={prio.pais} onChange={(v) => setPrio({ ...prio, pais: v })} /><Field label="Número" value={prio.num} onChange={(v) => setPrio({ ...prio, num: v })} /><label className="lbl">Fecha<input type="date" value={prio.fecha} onChange={(e) => setPrio({ ...prio, fecha: e.target.value })} /></label><Field label="Código de acceso DAS (opcional)" value={prio.das} onChange={(v) => setPrio({ ...prio, das: v })} />{prioFuera && <div className="warn small">{prioFuera}</div>}</>}
-      <b>Relación con otra solicitud</b>{[['ninguna', 'Ninguna'], ['divisional', 'Divisional'], ['conversion', 'Conversión']].map(([k, t]) => <button key={k} className={'chip ' + (rel.modo === k ? 'sel' : '')} onClick={() => setRel({ ...rel, modo: k })}>{t}</button>)}
-      {rel.modo !== 'ninguna' && <><Field label="N.º de la solicitud original" value={rel.num} onChange={(v) => setRel({ ...rel, num: v })} /><label className="lbl">Fecha de la original<input type="date" value={rel.fecha} onChange={(e) => setRel({ ...rel, fecha: e.target.value })} /></label>
+      <b>Relación con otra solicitud</b>{[['ninguna', 'Ninguna'], ['divisional', 'Divisional'], ['conversion', 'Conversión'], ['pct', 'Fase nacional PCT']].map(([k, t]) => <button key={k} className={'chip ' + (rel.modo === k ? 'sel' : '')} onClick={() => setRel({ ...rel, modo: k })}>{t}</button>)}
+      {rel.modo === 'pct' && <><Field label="N.º de solicitud internacional (PCT/…)" value={rel.num} onChange={(v) => setRel({ ...rel, num: v })} /><label className="lbl">Fecha de presentación internacional<input type="date" value={rel.fecha} onChange={(e) => setRel({ ...rel, fecha: e.target.value })} /></label><label className="lbl">Fecha de prioridad más antigua (si hay)<input type="date" value={rel.prio || ''} onChange={(e) => setRel({ ...rel, prio: e.target.value })} /></label>{pctVence && <div className={pctVencido ? 'warn small' : 'muted small'}>{pctVencido ? 'Venció' : 'Vence'} el plazo de 30 meses para la fase nacional: {pctVence}.</div>}{rel.fecha && rel.fecha < '2025-01-07' && <div className="warn small">Solo se admite fase nacional de solicitudes PCT presentadas desde el 7/1/2025.</div>}<div className="muted small">Después hay que presentar el escrito de pago de tasas PCT.</div></>}
+      {rel.modo !== 'ninguna' && rel.modo !== 'pct' && <><Field label="N.º de la solicitud original" value={rel.num} onChange={(v) => setRel({ ...rel, num: v })} /><label className="lbl">Fecha de la original<input type="date" value={rel.fecha} onChange={(e) => setRel({ ...rel, fecha: e.target.value })} /></label>
         <label className="lbl">Tipo de la original<select value={rel.tipo} onChange={(e) => setRel({ ...rel, tipo: e.target.value })}>{TIPOS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         {rel.modo === 'divisional' && <label className="lbl">Si la dividís por iniciativa propia, justificá más de un concepto inventivo<textarea rows={3} value={rel.concepto} onChange={(e) => setRel({ ...rel, concepto: e.target.value })} /></label>}</>}
       <label className="lbl row"><input type="checkbox" checked={deposito} onChange={(e) => setDeposito(e.target.checked)} /> La invención usa material biológico depositado</label></> },
@@ -67,6 +69,7 @@ export default function Patente() {
     if (prio.usa && (!prio.pais || !prio.num || !prio.fecha)) return 'Completá país, número y fecha de la prioridad.'
     if (prioFuera) return prioFuera
     if (rel.modo !== 'ninguna' && (!rel.num || !rel.fecha)) return 'Completá número y fecha de la solicitud original.'
+    if (rel.modo === 'pct' && (pctVencido || rel.fecha < '2025-01-07')) return 'La solicitud PCT no admite fase nacional (plazo vencido o presentada antes del 7/1/2025).'
     if (rel.modo === 'divisional' && !rel.concepto.trim()) return 'Para una divisional por iniciativa propia, justificá el concepto inventivo adicional.'
     if (!dPdf) return 'Falta el documento en PDF.'
     if (!acepto) return 'Tenés que aceptar el contrato de acceso y las notificaciones electrónicas.'

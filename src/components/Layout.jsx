@@ -8,7 +8,7 @@ export default function Layout() {
   const { pathname } = useLocation()
   const nav = [['/inicio', 'Inicio'], ['/avisos', 'Avisos'], ['/plazos', 'Plazos'], ['/carrito', `Carrito (${cart.length})`], ['/estudio', 'Estudios']]
   return (<>
-    <header className="top"><Link to="/inicio" className="brand">RAD · DNPI <small>(maqueta)</small></Link><span className="lang">ES | EN</span></header>
+    <header className="top"><Link to="/inicio" className="brand">RAD · DNPI <small>(maqueta) · Dirección Nacional de la Propiedad Industrial y Registro de Software</small></Link><span className="lang">ES | EN</span></header>
     <div className={'ctxbar ' + (ctx === 'personal' ? '' : 'est')}><label>Actuando como&nbsp;
       <select aria-label="Actuando como" value={ctx} onChange={(e) => setCtx(e.target.value)}><option value="personal">Personal · Ana Pérez</option>{misEstudios.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
       <small>{ctx === 'personal' ? 'Lo que presentes queda a tu nombre.' : 'Lo que presentes queda a nombre del estudio.'}</small></div>
