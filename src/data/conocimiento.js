@@ -4,6 +4,12 @@ import { TASAS, UI_VALOR, pesos, fmt, fmtUI } from './tasas.js'
 export const FUENTES = [
   { id: 'tasas', n: 'Tasas en U.I.', s: `Sincronizado con SPO. U.I. ${UI_VALOR} al 1/12/2026.`, auto: true },
   { id: 'guia', n: 'Guía de examen de marcas', s: 'Guía de examen y procedimiento de signos distintivos, versión 2024 (Circular 16/2024) · páginas indexadas por tramos' },
+  { id: 'c7', n: 'Circular 7/2026: herramientas de apoyo', s: 'Documentos como PDF con OCR, sin fotos; firmas no escaneadas' },
+  { id: 'c1-25', n: 'Circular 1/2025: registro de obras de software', s: 'Entrega de dos copias, integridad y número de seguimiento' },
+  { id: 'c18', n: 'Circular 18/2024: descripciones de clase', s: 'Sin caracteres ocultos o de control' },
+  { id: 'r6', n: 'Resolución 6/2026: vistas de interés', s: 'Plazo de respuesta a confirmar con DNPI' },
+  { id: 'r7', n: 'Resolución 7/2026: Niza 2027', s: 'NCL 13-2027 desde el 1/1/2027' },
+  { id: 'c10', n: 'Circular 10: pronto despacho', s: 'Motivo externo al solicitante y prueba obligatorios' },
   { id: 'circular', n: 'Circular nueva (borrador)', s: 'Revisión pendiente de aprobación (ejemplo)' },
   { id: 'faq', n: 'Preguntas frecuentes de presentación', s: 'Texto · actualizado el 28/11/2026 (ejemplo)' },
 ]
