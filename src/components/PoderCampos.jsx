@@ -14,3 +14,9 @@ export default function PoderCampos({ value = {}, onChange }) {
     <label className="chk"><input type="checkbox" checked={!!value.firmaOk} onChange={(e) => onChange({ ...value, firmaOk: e.target.checked })} /> La firma es original o electrónica avanzada, no una firma escaneada pegada</label>
     {value.fecha && m && <div className="warn small">{m}</div>}
     <div className="muted small">Un poder vale hasta 10 años desde su fecha.</div></div>) }
+
+const dig = (x) => String(x || '').replace(/\D/g, '')
+const nom = (x) => String(x || '').trim().toLowerCase()
+// Poderes del estudio: cada uno lo otorga un titular (persona) a ese estudio.
+export const buscarPoder = (poderes = [], doc, nombre) => poderes.find((p) => !poderError({ fecha: p.fecha, firmaOk: p.firmaOk }) && ((dig(doc) && dig(p.doc) === dig(doc)) || (nom(nombre) && nom(p.titular) === nom(nombre))))
+export const venceEl = (fecha) => { const d = new Date(fecha); d.setFullYear(d.getFullYear() + 10); return d.toISOString().slice(0, 10) }

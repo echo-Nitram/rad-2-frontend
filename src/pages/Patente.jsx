@@ -1,4 +1,4 @@
-import PoderCampos, { poderError } from '../components/PoderCampos.jsx'
+import PoderCampos, { poderError, buscarPoder } from '../components/PoderCampos.jsx'
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
@@ -14,7 +14,7 @@ const mesesAtras = (f, m) => { const d = new Date(f); d.setMonth(d.getMonth() - 
 export default function Patente() {
   const [step, setStep] = useState(0); const [tipo, setTipo] = useState('invencion'); const [reiv, setReiv] = useState(10); const [titulo, setTitulo] = useState(''); const [resumen, setResumen] = useState('')
   const [invs, setInvs] = useState([{ n: '', pais: 'Uruguay', nac: '', g: '' }]); const { perfil } = useStore(); const [sols, setSols] = useState([{ n: perfil.nombre || '', tipo: 'fisica', g: perfil.genero || '', nac: '', dom: perfil.dir || '' }]); const { ctx, ctxEstudio } = useStore(); const de = ctx !== 'personal' ? ctxEstudio?.datos || {} : {}; const [domUy, setDomUy] = useState(de.domUy || perfil.dir || '')
-  const [agente, setAgente] = useState(() => (ctx !== 'personal' && ctxEstudio ? { usa: true, nombre: ctxEstudio.nombre, n: ctxEstudio.agente || '', poder: ctxEstudio.datos?.poder || {} } : { usa: false, nombre: '', n: '' })); const [cesion, setCesion] = useState(false)
+  const [agente, setAgente] = useState(() => (ctx !== 'personal' && ctxEstudio ? { usa: true, nombre: ctxEstudio.nombre, n: ctxEstudio.agente || '', poder: {} } : { usa: false, nombre: '', n: '' })); const [cesion, setCesion] = useState(false)
   const [prio, setPrio] = useState({ usa: false, pais: '', num: '', fecha: '', das: '' }); const [rel, setRel] = useState({ modo: 'ninguna', num: '', tipo: 'invencion', fecha: '', concepto: '' })
   const [pctPago, setPctPago] = useState({ usa: true, fmt: 'pdf', ofi: 'epo', red: false }); const [deposito, setDeposito] = useState(false); const [acepto, setAcepto] = useState(false)
   const [dPdf, setDPdf] = useState(null); const [solic, setSolic] = useState('')
@@ -35,7 +35,7 @@ export default function Patente() {
       <button className="btn2" onClick={() => setSols([...sols, { n: '', tipo: 'fisica', g: '', nac: '', dom: '' }])}>+ Agregar cosolicitante</button>
       <Field label="Domicilio constituido en Uruguay (obligatorio para notificaciones)" value={domUy} onChange={setDomUy} />
       <label className="lbl row"><input type="checkbox" checked={agente.usa} onChange={(e) => setAgente({ ...agente, usa: e.target.checked })} /> Actúo mediante agente de propiedad industrial</label>
-      {agente.usa && <><Field label="Nombre del agente" value={agente.nombre} onChange={(v) => setAgente({ ...agente, nombre: v })} /><Field label="N.º de agente" value={agente.n} onChange={(v) => setAgente({ ...agente, n: v })} /><PoderCampos value={agente.poder} onChange={(v) => setAgente({ ...agente, poder: v })} /></>}
+      {agente.usa && <><Field label="Nombre del agente" value={agente.nombre} onChange={(v) => setAgente({ ...agente, nombre: v })} /><Field label="N.º de agente" value={agente.n} onChange={(v) => setAgente({ ...agente, n: v })} />{(() => { const g = buscarPoder(de.poderes, '', sols[0].n); return g && !agente.poder?.fecha ? <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{g.titular}</b> ({g.archivo?.name}).</div><button className="btn2" onClick={() => setAgente({ ...agente, poder: { fecha: g.fecha, firmaOk: g.firmaOk, archivo: g.archivo } })}>Usar ese poder</button></div> : null })()}<PoderCampos value={agente.poder} onChange={(v) => setAgente({ ...agente, poder: v })} /></>}
       <label className="lbl row"><input type="checkbox" checked={cesion} onChange={(e) => setCesion(e.target.checked)} /> El solicitante no es el inventor: corresponde cesión de derechos</label>
       {cesion && <div className="muted small">Vas a poder adjuntar la cesión dentro del PDF único, o presentarla luego como escrito.</div>}</> },
     { name: 'Prioridad y relación', title: 'Prioridad y solicitudes relacionadas', body: <>

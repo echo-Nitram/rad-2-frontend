@@ -1,4 +1,4 @@
-import PoderCampos, { poderError } from '../components/PoderCampos.jsx'
+import PoderCampos, { poderError, buscarPoder } from '../components/PoderCampos.jsx'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
@@ -20,11 +20,12 @@ export default function Marca() {
   const [err, setErr] = useState('')
   const de = ctx !== 'personal' ? ctxEstudio?.datos || {} : {}
   const base0 = norm(d0?.data) || { ...VACIO, agente: ctx === 'personal' ? 'titular' : 'estudio' }
-  const [f, setF] = useState({ ...base0, domUy: base0.domUy || de.domUy || (ctx === 'personal' ? perfil.dir : '') || '', poder: base0.poder?.fecha ? base0.poder : de.poder || base0.poder || {}, cartaPoder: base0.cartaPoder || de.cartaPoder || null })
+  const [f, setF] = useState({ ...base0, domUy: base0.domUy || de.domUy || (ctx === 'personal' ? perfil.dir : '') || '', poder: base0.poder || {}, cartaPoder: base0.cartaPoder || null })
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
+  const pGuardado = ctx !== 'personal' ? buscarPoder(de.poderes, f.doc, f.titular) : null
   const otroTitular = (f.doc && f.doc !== yo.doc) || f.cotitulares.length > 0
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', body: <>
@@ -61,7 +62,7 @@ export default function Marca() {
       {f.agente === 'otro' && <Field label="Nº de agente" value={f.agenteNum} onChange={set('agenteNum')} />}
       <Field label="Domicilio constituido en Uruguay (obligatorio)" value={f.domUy} onChange={set('domUy')} ph="Calle, número, departamento" />
       {(otroTitular) && <FileField label="Carta poder o autorización firmada por el titular (PDF)" acepta="pdf" value={f.cartaPoder} onPick={set('cartaPoder')} />}
-      {otroTitular && <PoderCampos value={f.poder} onChange={set('poder')} />}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
+      {otroTitular && pGuardado && !f.cartaPoder && <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{pGuardado.titular}</b> ({pGuardado.archivo?.name}).</div><button className="btn2" onClick={() => setF((x) => ({ ...x, cartaPoder: pGuardado.archivo, poder: { fecha: pGuardado.fecha, firmaOk: pGuardado.firmaOk } }))}>Usar ese poder</button></div>}{otroTitular && <PoderCampos value={f.poder} onChange={set('poder')} />}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
       {[['Titular', f.titular || '—'], ['Marca', f.nombre || '—'], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.agente === 'estudio' ? ctxEstudio.nombre : f.agente === 'otro' ? 'Agente Nº ' + (f.agenteNum || '—') : (ctx === 'personal' ? 'Yo' : 'El titular')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}

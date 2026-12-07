@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { FileField, Field } from '../components/Wizard.jsx'
-import PoderCampos, { poderError } from '../components/PoderCampos.jsx'
+import PoderCampos, { poderError, venceEl } from '../components/PoderCampos.jsx'
 import { useStore, YO, PERMS, PLANTILLAS } from '../lib/store.jsx'
 
 function Solicitar() {
@@ -19,22 +19,30 @@ function Solicitar() {
 
 function DatosEstudio() {
   const { estudios, setEstudios, ctxEstudio: e, perm } = useStore(); const puedeAdm = perm('admin')
-  const d = e.datos || {}; const [msg, setMsg] = useState('')
-  const set = (k) => (v) => { setMsg(''); setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, datos: { ...(x.datos || {}), [k]: v } } : x))) }
-  const m = d.poder?.fecha ? poderError(d.poder) : ''
+  const d = e.datos || {}; const poderes = d.poderes || []
+  const [n, setN] = useState({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); const [msg, setMsg] = useState('')
+  const guardar = (patch) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, datos: { ...(x.datos || {}), ...patch } } : x)))
+  const agregar = () => { const m = !n.titular.trim() ? 'Falta el nombre del titular que otorga el poder.' : !n.archivo ? 'Falta el PDF del poder.' : poderError(n); if (m) { setMsg(m); return }
+    guardar({ poderes: [...poderes, { id: 'p' + Date.now(), ...n }] }); setN({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); setMsg('') }
   return (<section className="card stack"><b>Datos del estudio</b>
     <div className="muted small">Se precargan en cada presentación que hagas por el estudio. {!puedeAdm && 'Solo quien administra usuarios puede modificarlos.'}</div>
     <fieldset disabled={!puedeAdm} style={{ border: 0, padding: 0, margin: 0 }} className="stack">
       <Field label="N.º de agente de propiedad industrial" value={e.agente || ''} onChange={(v) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, agente: v } : x)))} />
-      <Field label="Domicilio constituido en Uruguay" value={d.domUy || ''} onChange={set('domUy')} />
-      <Field label="Domicilio del estudio" value={d.dir || ''} onChange={set('dir')} />
-      <Field label="Teléfono" value={d.tel || ''} onChange={set('tel')} />
-      <Field label="Correo para notificaciones" value={d.email || ''} onChange={set('email')} />
-      <b>Poder general</b>
-      <FileField label="Poder o carta poder vigente (PDF)" acepta="pdf" value={d.cartaPoder} onPick={set('cartaPoder')} />
-      <PoderCampos value={d.poder || {}} onChange={set('poder')} />
-    </fieldset>
-    {m && <div className="warn small">{m}</div>}{msg && <div className="ok small">{msg}</div>}</section>)
+      <Field label="Domicilio constituido en Uruguay" value={d.domUy || ''} onChange={(v) => guardar({ domUy: v })} />
+      <Field label="Domicilio del estudio" value={d.dir || ''} onChange={(v) => guardar({ dir: v })} />
+      <Field label="Teléfono" value={d.tel || ''} onChange={(v) => guardar({ tel: v })} />
+      <Field label="Correo para notificaciones" value={d.email || ''} onChange={(v) => guardar({ email: v })} />
+      <b>Poderes recibidos</b>
+      <div className="muted small">Cada poder lo otorga un titular al estudio. Cuando presentes algo para ese titular, lo reutilizamos mientras esté vigente (10 años).</div>
+      {!poderes.length && <div className="muted small">Todavía no cargaste poderes.</div>}
+      {poderes.map((p) => { const v = !poderError({ fecha: p.fecha, firmaOk: p.firmaOk }); return (<div key={p.id} className="card row between wrap"><div><b>{p.titular}</b>{p.doc && <span className="muted"> · {p.doc}</span>}<div className={v ? 'muted small' : 'warn small'}>{v ? `Vigente hasta el ${venceEl(p.fecha)}` : 'Vencido'} · {p.archivo?.name}</div></div><button className="btnlink" onClick={() => guardar({ poderes: poderes.filter((x) => x.id !== p.id) })}>Quitar</button></div>) })}
+      <div className="card stack"><b>Agregar un poder</b>
+        <Field label="Titular que otorga el poder" value={n.titular} onChange={(v) => setN((x) => ({ ...x, titular: v }))} />
+        <Field label="Documento o RUT del titular (opcional)" value={n.doc} onChange={(v) => setN((x) => ({ ...x, doc: v }))} />
+        <FileField label="Poder firmado (PDF)" acepta="pdf" value={n.archivo} onPick={(v) => setN((x) => ({ ...x, archivo: v }))} />
+        <PoderCampos value={n} onChange={(v) => setN((x) => ({ ...x, ...v }))} />
+        <button className="btn2" onClick={agregar}>Guardar poder</button></div>
+    </fieldset>{msg && <div className="warn small">{msg}</div>}</section>)
 }
 
 function Miembros() {
