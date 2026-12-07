@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useLocal } from '../lib/store.jsx'
 import { FUENTES } from '../data/conocimiento.js'
+import { leerPdf } from '../lib/pdf.js'
 import { preguntar } from '../lib/ia.js'
 export default function Conocimiento() {
   const [on, setOn] = useLocal('fuentes', { tasas: 1, guia: 1, circular: 0, faq: 1 })
@@ -8,10 +9,6 @@ export default function Conocimiento() {
   const [txt, setTxt] = useState(''); const [q, setQ] = useState('¿Cuánto sale una marca mixta?'); const [r, setR] = useState(null); const [bus, setBus] = useState(false); const [msg, setMsg] = useState('')
   const add = (t) => { if (!t.trim()) return; setNotas([...notas, { id: Date.now(), t: t.trim().slice(0, 1500), on: true }]); setTxt(''); setMsg('Nota publicada. El asistente la usa desde ahora.') }
   const [trab, setTrab] = useState(false)
-  const leerPdf = async (f) => { const pdfjs = await import('pdfjs-dist'); const w = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default; pdfjs.GlobalWorkerOptions.workerSrc = w
-    const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; let out = ''
-    for (let i = 1; i <= Math.min(doc.numPages, 60) && out.length < 60000; i++) { const pg = await doc.getPage(i); out += (await pg.getTextContent()).items.map((x) => x.str).join(' ') + '\n' }
-    return out.replace(/[ \t]+/g, ' ').trim() }
   const redactar = async (nombre, texto) => {
     try { const r = await fetch('/api/nota', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre, texto }) }); const j = await r.json(); if (!r.ok || !j.nota) throw new Error(j.error || 'http ' + r.status)
       if (j.nota.includes('SIN_CONTENIDO_UTIL')) return { vacio: true }; return { nota: j.nota, ia: true } } catch { return { nota: texto.slice(0, 1200), ia: false } } }

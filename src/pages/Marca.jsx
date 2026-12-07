@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Wizard, { Field, Total } from '../components/Wizard.jsx'
+import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
 import { useAcciones, useAgente } from '../lib/asist.js'
 import ClasesPicker from '../components/ClasesPicker.jsx'
 import { NIZA, descripcion, vacia } from '../data/niza.js'
 import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO } from '../lib/store.jsx'
 import { lineasMarca, conDescuento, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
 import Descuentos from '../components/DescuentoPyme.jsx'
-const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], descs: {}, agente: 'titular', agenteNum: '', prio: '' }
+const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], descs: {}, agente: 'titular', agenteNum: '', prio: '', logo: null }
 export default function Marca() {
   const { addToCart, ctx, ctxEstudio, niza, descuentos } = useStore(); const nav = useNavigate()
   const dk = 'marca:' + ctx; const d0 = loadDraft(dk)
@@ -36,7 +36,7 @@ export default function Marca() {
       <b>Tipo de signo</b>
       <button className={'chip ' + (!f.mixta ? 'sel' : '')} onClick={() => set('mixta')(false)}>Denominativa · solo texto</button>
       <button className={'chip ' + (f.mixta ? 'sel' : '')} onClick={() => set('mixta')(true)}>Emblemática o mixta · con logo</button>
-      {f.mixta && <><label className="lbl">Logo (imagen)<input type="file" accept="image/*" /></label><Field label="Colores reivindicados" value={f.colores} onChange={set('colores')} /></>}
+      {f.mixta && <><FileField label="Logo (imagen)" acepta="imagen" value={f.logo} onPick={set('logo')} /><Field label="Colores reivindicados" value={f.colores} onChange={set('colores')} /></>}
       <Field label="Traducción o transliteración (si corresponde)" value={f.trad} onChange={set('trad')} />
       <label className="lbl">Observaciones<textarea value={f.obs} onChange={(e) => set('obs')(e.target.value)} /></label></> },
     { name: 'Clases', title: 'Clases de Niza', body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$ {fmt(totalPesos(lineas))}</div></div>} /> },
@@ -55,7 +55,8 @@ export default function Marca() {
       {err && <div className="warn card small">{err}</div>}
       <Total>$ {fmt(totalPesos(lineas))}</Total></> },
   ]
-  const finish = () => { if (!f.nombre || !f.clases.length) { setErr('Falta la denominación o al menos una clase.'); return }
+  const finish = () => { if (f.mixta && !f.logo) { setErr('Falta el logo de la marca mixta (paso La marca).'); return }
+    if (!f.nombre || !f.clases.length) { setErr('Falta la denominación o al menos una clase.'); return }
     if (f.clases.some(vacia)) { setErr('Alguna clase no tiene descripción. Volvé al paso de clases y completala.'); return }
     setErr('');
     addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', lineas }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
@@ -67,7 +68,7 @@ export default function Marca() {
     setF((x) => ({ ...x, clases: [...x.clases.filter((y) => y.n !== k.n), c].sort((a, b) => a.n - b.n) }))
     return c.custom !== null ? `Agregué la clase ${k.n} (${k.t}) con descripción personalizada.` : sel.length ? `Agregué la clase ${k.n} (${k.t}) con ${sel.length} opción(es) de la lista.` : `Agregué la clase ${k.n} (${k.t}) sin opciones: elegilas en el paso Clases.` }
   const C = (d, k, extra = {}) => ({ d, v: f[k], set: set(k), ...extra })
-  useAgente({ pantalla: 'marca', paso: steps[step].name, pasos: steps.map((s) => s.name), irPaso, clase: claseAg,
+  useAgente({ pantalla: 'marca', archivos: { logo: { d: 'Logo de la marca (imagen, solo marca mixta)', acepta: 'imagen', v: f.logo, set: (m) => setF((x) => ({ ...x, mixta: true, logo: m })) } }, paso: steps[step].name, pasos: steps.map((s) => s.name), irPaso, clase: claseAg,
     extra: { clases: f.clases.map((c) => `${c.n}${c.custom !== null ? ' (personalizada)' : c.sel.length ? ` (${c.sel.length} opciones)` : ' (sin opciones)'}`), titular_guardados: titulares.map((t) => t.titular), puede_presentar_por: ctx === 'personal' ? ['titular', 'otro'] : ['estudio', 'titular'] },
     campos: { titular: C('Nombre o razón social del titular', 'titular'), doc: C('Documento del titular (RUT, cédula o pasaporte)', 'doc'), email: C('Correo del titular', 'email'), tel: C('Teléfono', 'tel'), pais: C('País de residencia', 'pais'), dir: C('Dirección', 'dir'), depto: C('Departamento', 'depto'), cp: C('Código postal', 'cp'),
       nombre: C('Denominación de la marca', 'nombre'), tipo_signo: { d: 'Tipo de signo', v: f.mixta ? 'mixta' : 'denominativa', valores: ['denominativa', 'mixta'], set: (v) => set('mixta')(v === 'mixta') },
