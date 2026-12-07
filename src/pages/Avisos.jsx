@@ -4,7 +4,7 @@ export default function Avisos() {
   const { avisos, allAvisos, setAvisos, ctx, ctxEstudio, perm, perfil, quien } = useStore()
   const [id, setId] = useState(null); const [ok, setOk] = useState(false)
   const est = ctx !== 'personal'
-  const resp = ctxEstudio?.miembros.find((m) => m.perms.admin)?.nombre
+  const resp = quien(ctxEstudio?.miembros.find((m) => m.perms.admin)?.nombre)
   const abrir = (a) => { setId(a.id); setOk(false)
     if (a.estado === 'Sin abrir' && perm('notificarse')) setAvisos(allAvisos.map((x) => (x.id === a.id ? { ...x, estado: 'Notificada', por: perfil.nombre || YO.nombre, fecha: new Date().toLocaleString('es-UY') } : x))) }
   const a = avisos.find((x) => x.id === id)
