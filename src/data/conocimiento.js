@@ -1,3 +1,4 @@
+import { buscarTasas } from './tarifario.js'
 import { TASAS, UI_VALOR, pesos, fmt, fmtUI } from './tasas.js'
 // Fuentes que usa el asistente. En el sistema real: documentos cargados por funcionarios + tasas desde SPO.
 export const FUENTES = [
@@ -65,6 +66,10 @@ export function responder(q, info = {}) {
     if (/domicilio|nombre/.test(l)) return { t: `Un cambio de domicilio o de nombre cuesta ${fmtUI(TASAS.cambioDomicilio)} (hoy $ ${fmt(pesos(TASAS.cambioDomicilio))}).`, src: 'Tasas en U.I. (SPO)' }
     if (/transfer|licencia/.test(l)) return { t: `Una transferencia cuesta ${fmtUI(TASAS.transferencia)} y una licencia ${fmtUI(TASAS.licencia)}.`, src: 'Tasas en U.I. (SPO)' }
     if (/software/.test(l) || info.ruta === '/software') return { t: 'El registro de software es un trámite gratuito.', src: 'Guía de registro de software' }
+    if (/renov|anualidad|oposici|anulaci|certificad|constancia|testimonio|t[ií]tulo|embargo|prenda|matr[ií]cula|cancelaci|examen de fondo|pr[oó]rroga|b[uú]squeda|concesi|observaciones|prioridad|publicaci|franquicia|rescisi/.test(l)) {
+      const r = buscarTasas(q, 4)
+      if (r.length) return { t: 'Según el tarifario oficial: ' + r.map((x) => `${x.grupo}, ${x.concepto}: ${x.ui === null ? 'exonerado' : `${fmtUI(x.ui)} ($ ${fmt(pesos(x.ui))})`}`).join('; ') + '.', src: 'Tarifario oficial 1/12/2026' }
+    }
     const m = /mixt|emblem|logo/.test(l)
     const a = m ? TASAS.marcaMixta : TASAS.marcaDen, b = m ? TASAS.marcaMixtaAd : TASAS.marcaDenAd
     return { t: `Una marca ${m ? 'emblemática o mixta' : 'denominativa'} de 1 clase cuesta ${fmtUI(a)} (hoy $ ${fmt(pesos(a))}) y cada clase adicional ${fmtUI(b)} ($ ${fmt(pesos(b))}). La U.I. vale ${UI_VALOR} y se actualiza todos los meses.`, src: 'Tasas en U.I. (SPO)' }

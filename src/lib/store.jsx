@@ -61,7 +61,7 @@ export function Provider({ children }) {
   const [seq, setSeq] = useLocal('seq', 593706)
   const [enlaces, setEnlaces] = useLocal('enlaces_v2', ENLACES)
   const [niza, setNiza] = useLocal('niza2', NIZA_DEF)
-  const [descuentos, setDescuentos] = useLocal('descuentos_v1', DESC_DEF)
+  const [descuentos, setDescuentos] = useLocal('descuentos_v2', DESC_DEF)
   const [sistemas, setSistemas] = useLocal('sistemas_v1', SIS_DEF)
   const [incidentes, setIncidentes] = useLocal('incidentes_v1', [])
   const cambiarSistema = (id, estado, nota, publicar) => { const s0 = sistemas.find((x) => x.id === id); if (!s0) return; const ahora = new Date().toISOString()

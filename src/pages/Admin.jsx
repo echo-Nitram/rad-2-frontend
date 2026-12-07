@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { useStore, useLocal } from '../lib/store.jsx'
 import Conocimiento from './Conocimiento.jsx'
 import { TASAS, UI_VALOR, UI_FECHA, fmt, fmtUI, SERVICIOS } from '../data/tasas.js'
+import { TARIFARIO } from '../data/tarifario.js'
 
 const ROLES = ['Administrador', 'Examinador', 'Editor del asistente']
 const EX = ['Administrador', 'Examinador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
@@ -79,20 +80,23 @@ function Descuentos() {
       <label className="lbl">Porcentaje<input type="number" min="0" max="100" value={r.pct} onChange={(e) => upd(r.id, { pct: Math.max(0, Math.min(100, +e.target.value || 0)) })} onBlur={() => log(`Descuento "${r.nombre}": ${r.pct}%`)} /></label>
       <label className="lbl">Requisito que ve el cliente<input value={r.requisito || ''} onChange={(e) => upd(r.id, { requisito: e.target.value })} /></label>
       <label className="lbl">Cómo se verifica<select style={{ height: 48 }} value={r.verif || (r.id === 'pyme' ? 'dinapyme' : 'declaracion')} onChange={(e) => upd(r.id, { verif: e.target.value }, 'verificación ' + e.target.value)}><option value="dinapyme">Consulta a DINAPYME por RUT (Certificado Pyme)</option><option value="declaracion">Declaración y comprobante, revisa un funcionario</option></select></label>
-      <b>Servicios con descuento</b>
-      {SERVICIOS.map(([k, n]) => <label key={k} className="chk"><input type="checkbox" checked={!!r.aplica?.[k]} onChange={(e) => upd(r.id, { aplica: { ...r.aplica, [k]: e.target.checked } }, n + (e.target.checked ? ' incluido' : ' excluido'))} /> {n}</label>)}
+      <details><summary><b>Servicios con descuento ({Object.values(r.aplica || {}).filter(Boolean).length} de {SERVICIOS.length})</b></summary>
+      {SERVICIOS.map(([k, n]) => <label key={k} className="chk"><input type="checkbox" checked={!!r.aplica?.[k]} onChange={(e) => upd(r.id, { aplica: { ...r.aplica, [k]: e.target.checked } }, n + (e.target.checked ? ' incluido' : ' excluido'))} /> {n}</label>)}</details>
       <button className="btnlink" onClick={() => quitar(r)}>Eliminar descuento</button></div>)}
     <button className="btn" onClick={nuevo}>Agregar descuento</button></section>)
 }
 
 function Tasas() {
-  const [ui, setUi] = useState(UI_VALOR)
-  const R = [['Marca denominativa, 1 clase', TASAS.marcaDen], ['Clase adicional (denominativa)', TASAS.marcaDenAd], ['Marca mixta, 1 clase', TASAS.marcaMixta], ['Clase adicional (mixta)', TASAS.marcaMixtaAd], ['Patente de invención', TASAS.patenteInv], ['Modelo de utilidad o diseño', TASAS.modelo], ['Transferencia, 1 clase', TASAS.transferencia]]
-  return (<div className="stack"><h1>Tasas y U.I.</h1><div className="muted">Las tasas se guardan en U.I. y vienen de SPO. Acá se ve cómo quedan en pesos con el valor vigente (solo lectura en esta maqueta).</div>
+  const [ui, setUi] = useState(UI_VALOR); const [q, setQ] = useState(''); const [area, setArea] = useState('Todas')
+  const L = TARIFARIO.filter((t) => (area === 'Todas' || t.area === area) && (!q || `${t.id} ${t.grupo} ${t.concepto}`.toLowerCase().includes(q.toLowerCase())))
+  const grupos = [...new Set(L.map((t) => t.grupo))]
+  return (<div className="stack"><h1>Tasas y U.I.</h1><div className="muted">Tarifario oficial al 1/12/2026 ({TARIFARIO.length} conceptos). Las tasas se guardan en U.I. y vienen de SPO; acá se ven en pesos con el valor vigente (solo lectura en esta maqueta).</div>
     <label className="lbl">Probar con otro valor de U.I.<input type="number" step="0.0001" value={ui} onChange={(e) => setUi(parseFloat(e.target.value) || 0)} /></label>
-    {R.map(([n, u]) => <div key={n} className="card row between"><div><b>{n}</b><div className="muted">{fmtUI(u)}</div></div><b>$ {fmt(Math.round(u * ui * 100) / 100)}</b></div>)}
+    <div className="row"><input aria-label="Buscar tasa" placeholder="Buscar tasa: renovación, anualidad, certificado…" value={q} onChange={(e) => setQ(e.target.value)} />{['Todas', 'Marcas', 'Patentes', 'Boletín e impresos'].map((a) => <button key={a} className={'chip ' + (area === a ? 'selsoft' : '')} onClick={() => setArea(a)}>{a}</button>)}</div>
+    {grupos.map((g) => <div key={g} className="card stack"><b>{g}</b>{L.filter((t) => t.grupo === g).map((t) => <div key={t.id} className="row between small"><div><span className="muted">{t.id}</span> {t.concepto}<div className="muted">{t.ui === null ? 'Exonerado' : fmtUI(t.ui)}</div></div><b>{t.ui === null ? 'Exonerado' : `$ ${fmt(Math.round(t.ui * ui * 100) / 100)}`}</b></div>)}</div>)}
+    {!grupos.length && <div className="muted">No hay tasas con ese filtro.</div>}
     <Descuentos />
-    <div className="warn card small">Pendiente de corregir en SPO: el concepto 61 figura con 1569,44382 U.I. y debería ser 1569,44982.</div></div>)
+    <div className="warn card small">Pendiente de corregir en SPO: el concepto 61 figura con 1569,44382 U.I. y la tabla oficial dice 1569,44982.</div></div>)
 }
 
 function Niza() {

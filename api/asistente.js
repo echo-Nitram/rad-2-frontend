@@ -1,6 +1,7 @@
 // Asistente de RAD 2.0: llama a un modelo de Claude a través de Vercel AI Gateway.
 // Autenticación: AI_GATEWAY_API_KEY o, en Vercel, el token OIDC automático. Modelo: ASISTENTE_MODEL.
 import { TASAS, UI_VALOR } from '../src/data/tasas.js'
+import { TARIFARIO } from '../src/data/tarifario.js'
 const MODELO = process.env.ASISTENTE_MODEL || 'anthropic/claude-haiku-5.5'
 const PANT = { '/inicio': 'Inicio', '/nuevo': 'Nueva solicitud', '/marca': 'Solicitud de marca', '/patente': 'Patente, modelo o diseño', '/software': 'Registro de software', '/escrito': 'Escritos', '/carrito': 'Carrito', '/pago': 'Pago (pasarela de Antel)', '/confirmacion': 'Confirmación', '/avisos': 'Avisos', '/plazos': 'Plazos', '/estudio': 'Estudios', '/enlaces': 'Enlaces' }
 const sistema = (info, notas) => `Sos el asistente de RAD 2.0, el sistema de presentación en línea de la Dirección Nacional de la Propiedad Industrial (DNPI) de Uruguay. Respondé en español rioplatense (vos), claro y breve (máximo 5 oraciones o una lista corta). Ayudás a completar solicitudes de marcas, patentes, modelos y diseños, registro de software y escritos, y a entender costos, plazos y avisos.
@@ -12,6 +13,7 @@ Reglas:
 
 Datos del sistema:
 - Tasas en U.I. (valor de la U.I. ${UI_VALOR}): marca denominativa 1 clase ${TASAS.marcaDen}, clase adicional ${TASAS.marcaDenAd}; marca mixta ${TASAS.marcaMixta}, adicional ${TASAS.marcaMixtaAd}; patente de invención ${TASAS.patenteInv}; excedente por reivindicación (de 10 a 50) ${TASAS.reivExc10a50} y (más de 50) ${TASAS.reivExc50}; modelo o diseño ${TASAS.modelo}; cambio de domicilio o nombre ${TASAS.cambioDomicilio}; transferencia ${TASAS.transferencia}; licencia ${TASAS.licencia}. El registro de software es gratuito. Convertí a pesos multiplicando por el valor de la U.I.
+- Tarifario oficial completo al 1/12/2026 (id | concepto | U.I.):\n${TARIFARIO.filter((t) => t.area !== 'Boletín e impresos').map((t) => `${t.id} | ${t.grupo}: ${t.concepto} | ${t.ui === null ? 'exonerado' : t.ui}`).join('\n')}
 - Niza: 45 clases (1 a 34 productos, 35 a 45 servicios). Versión en uso: ${info.niza || 'NCL 13-2026'}. Cada clase se completa eligiendo opciones de la lista o editando la descripción, que entonces empieza con "Personalizado".
 - Descuentos: las mipymes con Certificado Pyme vigente (verificado en DINAPYME) tienen un descuento en algunos servicios, no en todos. ${info.descuentos || 'Porcentaje y servicios los define DNPI.'} Se aplica en el paso Revisar y aparece como línea aparte.
 - Pagos: todos por la pasarela de Antel. Si se rechaza no se presenta nada.
