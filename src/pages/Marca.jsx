@@ -27,9 +27,13 @@ export default function Marca() {
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
   const pGuardado = ctx !== 'personal' ? buscarPoder(de.poderes, f.doc, f.titular) : null
   const otroTitular = (f.doc && f.doc !== yo.doc) || f.cotitulares.length > 0
+  const eTit = () => (!f.titular.trim() || !f.doc.trim() ? 'Falta el nombre o el documento del titular.' : ![f, ...f.cotitulares].every(generoOk) ? 'Falta el género de alguna persona física. Podés elegir "Prefiero no decir".' : f.cotitulares.some((c) => !c.titular || !c.doc) ? 'Completá el nombre y el documento de cada titular adicional.' : '')
+  const eMarca = () => (!f.nombre.trim() ? 'Falta la denominación de la marca.' : f.mixta && !f.logo ? 'Falta el logo de la marca mixta.' : f.mixta && !String(f.colores).trim() ? 'Indicá los colores del logo, o 0 si es blanco y negro o gris.' : '')
+  const eCl = () => (!f.clases.length ? 'Elegí al menos una clase.' : f.clases.some(vacia) ? 'Alguna clase no tiene descripción: elegí un producto o servicio, o escribí uno.' : '')
+  const eRep = () => (!f.domUy.trim() ? 'Falta el domicilio constituido en Uruguay.' : otroTitular && poderError(f.poder) ? poderError(f.poder) : otroTitular && !f.cartaPoder ? 'Falta la carta poder o autorización firmada por el titular, en PDF.' : '')
   const steps = [
-    { name: 'Titular', title: '¿Quién es el titular?', body: <>
-      <button className="btn" onClick={() => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais }))}>El titular soy yo ({yo.nombre})</button>
+    { name: 'Titular', title: '¿Quién es el titular?', check: eTit, body: <>
+      <button className="btn" onClick={() => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais, tipoPersona: 'fisica', genero: perfil.genero || x.genero }))}>El titular soy yo ({yo.nombre})</button>
       <div className="muted small">Usamos el nombre, el documento y el correo de tu ID Uruguay. Podés corregirlos abajo.</div>
       {!!titulares.length && <button className="btn2" onClick={() => setLista(!lista)}>Usar un titular guardado en este navegador</button>}
       {lista && <div className="stack">{titulares.map((t) => <div key={t.doc} className="row"><button className="chip" style={{ flex: 1 }} onClick={() => { setF((x) => ({ ...x, ...t })); setLista(false) }}><b>{t.titular}</b><br /><span className="small">{t.doc}</span></button><button className="btnlink" onClick={() => setTitulares(titulares.filter((y) => y.doc !== t.doc))}>Quitar</button></div>)}<div className="muted small">Se guardan solo en este navegador, al agregar una marca al carrito.</div></div>}
@@ -44,7 +48,7 @@ export default function Marca() {
         <TipoGenero tipo={c.tipoPersona} genero={c.genero} onTipo={up('tipoPersona')} onGenero={up('genero')} />
         <button className="btnlink" onClick={() => setF((x) => ({ ...x, cotitulares: x.cotitulares.filter((_, j) => j !== i) }))}>Quitar este titular</button></div>) })}
       <button className="btn2" onClick={() => setF((x) => ({ ...x, cotitulares: [...x.cotitulares, { titular: '', doc: '', pais: '', tipoPersona: 'fisica', genero: '' }] }))}>+ Agregar otro titular</button></> },
-    { name: 'La marca', body: <>
+    { name: 'La marca', check: eMarca, body: <>
       <Field label="Denominación" value={f.nombre} onChange={set('nombre')} />
       <b>Tipo de signo</b>
       <button className={'chip ' + (!f.mixta ? 'sel' : '')} onClick={() => set('mixta')(false)}>Denominativa · solo texto</button>
@@ -53,8 +57,8 @@ export default function Marca() {
       <Field label="Términos sobre los que se reivindican derechos (podés poner TODOS)" value={f.terminos} onChange={set('terminos')} />
       <Field label="Traducción o transliteración (si corresponde)" value={f.trad} onChange={set('trad')} />
       <label className="lbl">Observaciones<textarea value={f.obs} onChange={(e) => set('obs')(e.target.value)} /></label></> },
-    { name: 'Clases', title: 'Clases de Niza', body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$ {fmt(totalPesos(lineas))}</div></div>} /> },
-    { name: 'Representante', title: 'Representante y prioridad', body: <>
+    { name: 'Clases', title: 'Clases de Niza', check: eCl, body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$ {fmt(totalPesos(lineas))}</div></div>} /> },
+    { name: 'Representante', title: 'Representante y prioridad', check: eRep, body: <>
       <b>¿Quién presenta?</b>
       {ctx !== 'personal' && <button className={'chip ' + (f.agente === 'estudio' ? 'sel' : '')} onClick={() => set('agente')('estudio')}>{ctxEstudio.nombre} · agente Nº {ctxEstudio.agente || '—'}</button>}
       <button className={'chip ' + (f.agente === 'titular' ? 'sel' : '')} onClick={() => set('agente')('titular')}>{ctx === 'personal' ? 'Yo, por mi cuenta' : 'El titular, por sí mismo'}</button>
@@ -71,16 +75,7 @@ export default function Marca() {
       {err && <div className="warn card small">{err}</div>}
       <Total>$ {fmt(totalPesos(lineas))}</Total></> },
   ]
-  const finish = () => { if (f.mixta && !f.logo) { setErr('Falta el logo de la marca mixta (paso La marca).'); return }
-    if (f.mixta && !String(f.colores).trim()) { setErr('Indicá los colores del logo, o 0 si es blanco y negro o gris (paso La marca).'); return }
-    if (!f.titular || !f.doc) { setErr('Falta el nombre o el documento del titular (paso Titular).'); return }
-    if (![f, ...f.cotitulares].every(generoOk)) { setErr('Falta el género de alguna persona física (paso Titular). Podés elegir "Prefiero no decir".'); return }
-    if (f.cotitulares.some((c) => !c.titular || !c.doc)) { setErr('Completá el nombre y el documento de cada titular adicional.'); return }
-    if (!f.domUy.trim()) { setErr('Falta el domicilio constituido en Uruguay (paso Representante).'); return }
-    if (otroTitular && poderError(f.poder)) { setErr(poderError(f.poder)); return }
-    if (otroTitular && !f.cartaPoder) { setErr('Falta la carta poder o autorización firmada por el titular, en PDF (paso Representante).'); return }
-    if (!f.nombre || !f.clases.length) { setErr('Falta la denominación o al menos una clase.'); return }
-    if (f.clases.some(vacia)) { setErr('Alguna clase no tiene descripción. Volvé al paso de clases y completala.'); return }
+  const finish = () => { const f0 = [[0, eTit()], [1, eMarca()], [2, eCl()], [3, eRep()]].find(([, m]) => m); if (f0) { setErr(f0[1]); setStep(f0[0]); return }
     setErr('');
     addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))] }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
     clearDraft(dk); nav('/carrito') }
@@ -102,6 +97,6 @@ export default function Marca() {
       titular_soy_yo: { d: 'true para usar los datos de ID Uruguay de quien está en sesión como titular', v: '', valores: [true], set: () => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais })) } } })
   useAcciones({ onClase: (n) => setF((x) => (x.clases.some((c) => c.n === n) ? x : { ...x, clases: [...x.clases, { n, sel: [], custom: null }].sort((a, b) => a.n - b.n) })), actions: [{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais })); return `Listo: completé el titular con tus datos de ID Uruguay (${yo.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }] })
   return (<div className="stack">
-    <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} />
+    <Wizard steps={steps} step={step} setStep={(n) => { setErr(''); setStep(n) }} error={err} onFinish={finish} />
     </div>)
 }
