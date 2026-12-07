@@ -11,7 +11,7 @@ import TipoGenero, { GENEROS, generoOk, personaDe } from '../components/Persona.
 import Descuentos from '../components/DescuentoPyme.jsx'
 const VACIO = { titular: '', doc: '', email: '', tel: '', pais: '', dir: '', depto: '', cp: '', nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], descs: {}, agente: 'titular', agenteNum: '', poder: {}, prio: '', logo: null, tipoPersona: 'fisica', genero: '', terminos: 'TODOS', domUy: '', cartaPoder: null, cotitulares: [] }
 export default function Marca() {
-  const { addToCart, ctx, ctxEstudio, niza, descuentos } = useStore(); const nav = useNavigate()
+  const { addToCart, ctx, ctxEstudio, niza, descuentos, perfil } = useStore(); const yo = { nombre: perfil.nombre || YO.nombre, doc: perfil.doc || YO.doc, email: perfil.email || YO.email, tel: perfil.tel || '', dir: perfil.dir || '', pais: perfil.pais || '' }; const nav = useNavigate()
   const dk = 'marca:' + ctx; const d0 = loadDraft(dk)
   const [titulares, setTitulares] = useLocal('titulares:' + ctx, [])
   const CAMPOS = ['titular', 'doc', 'email', 'tel', 'pais', 'dir', 'depto', 'cp', 'tipoPersona', 'genero']
@@ -23,10 +23,10 @@ export default function Marca() {
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
-  const otroTitular = (f.doc && f.doc !== YO.doc) || f.cotitulares.length > 0
+  const otroTitular = (f.doc && f.doc !== yo.doc) || f.cotitulares.length > 0
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', body: <>
-      <button className="btn" onClick={() => setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email }))}>El titular soy yo ({YO.nombre})</button>
+      <button className="btn" onClick={() => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais }))}>El titular soy yo ({yo.nombre})</button>
       <div className="muted small">Usamos el nombre, el documento y el correo de tu ID Uruguay. Podés corregirlos abajo.</div>
       {!!titulares.length && <button className="btn2" onClick={() => setLista(!lista)}>Usar un titular guardado en este navegador</button>}
       {lista && <div className="stack">{titulares.map((t) => <div key={t.doc} className="row"><button className="chip" style={{ flex: 1 }} onClick={() => { setF((x) => ({ ...x, ...t })); setLista(false) }}><b>{t.titular}</b><br /><span className="small">{t.doc}</span></button><button className="btnlink" onClick={() => setTitulares(titulares.filter((y) => y.doc !== t.doc))}>Quitar</button></div>)}<div className="muted small">Se guardan solo en este navegador, al agregar una marca al carrito.</div></div>}
@@ -96,8 +96,8 @@ export default function Marca() {
       tipo_persona: { d: 'Tipo de persona del titular', v: f.tipoPersona, valores: ['fisica', 'juridica'], set: set('tipoPersona') }, genero: { d: 'Género del titular persona física: F femenino, M masculino, X no binario u otro, NR prefiere no decir (preguntalo, no lo supongas)', v: f.genero, valores: ['F', 'M', 'X', 'NR'], set: set('genero') }, terminos: C('Términos sobre los que se reivindican derechos (TODOS por defecto)', 'terminos'), dom_uruguay: C('Domicilio constituido en Uruguay (obligatorio)', 'domUy'),
       cotitulares: { d: 'Otros titulares: lista de {titular, doc, pais, tipoPersona fisica|juridica, genero F|M|X|NR}', v: f.cotitulares.map((c) => `${c.titular} ${c.doc} ${c.genero}`), set: (v) => setF((x) => ({ ...x, cotitulares: (Array.isArray(v) ? v : []).slice(0, 10).map((c) => ({ titular: String(c?.titular || ''), doc: String(c?.doc || ''), pais: String(c?.pais || ''), tipoPersona: c?.tipoPersona === 'juridica' ? 'juridica' : 'fisica', genero: ['F', 'M', 'X', 'NR'].includes(c?.genero) ? c.genero : '' })) })) },
       agente: C('Quién presenta', 'agente', { valores: ctx === 'personal' ? ['titular', 'otro'] : ['estudio', 'titular'] }), agenteNum: C('Nº de agente (si presenta un agente)', 'agenteNum'), prio: C('Prioridad extranjera (país, fecha y número)', 'prio'),
-      titular_soy_yo: { d: 'true para usar los datos de ID Uruguay de quien está en sesión como titular', v: '', valores: [true], set: () => setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })) } } })
-  useAcciones({ onClase: (n) => setF((x) => (x.clases.some((c) => c.n === n) ? x : { ...x, clases: [...x.clases, { n, sel: [], custom: null }].sort((a, b) => a.n - b.n) })), actions: [{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: YO.nombre, doc: YO.doc, email: x.email || YO.email })); return `Listo: completé el titular con tus datos de ID Uruguay (${YO.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }] })
+      titular_soy_yo: { d: 'true para usar los datos de ID Uruguay de quien está en sesión como titular', v: '', valores: [true], set: () => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais })) } } })
+  useAcciones({ onClase: (n) => setF((x) => (x.clases.some((c) => c.n === n) ? x : { ...x, clases: [...x.clases, { n, sel: [], custom: null }].sort((a, b) => a.n - b.n) })), actions: [{ label: 'Completar con mis datos', run: () => { setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais })); return `Listo: completé el titular con tus datos de ID Uruguay (${yo.nombre}). Si el titular es otra persona, elegila de la lista de guardados o escribila.` } }, { label: 'Sugerir clases', run: () => { setF((x) => ({ ...x, clases: [{ n: 9, sel: [0, 1], custom: null }, { n: 39, sel: [1], custom: null }] })); return 'Marqué la clase 9 (software y aplicaciones) y la 39 (organización de viajes) con algunas opciones. Ajustalas en el paso de clases.' } }] })
   return (<div className="stack">
     <Wizard steps={steps} step={step} setStep={setStep} onFinish={finish} />
     </div>)

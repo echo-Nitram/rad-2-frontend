@@ -73,7 +73,7 @@ export function Provider({ children }) {
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); return r ? 'funcionario · ' + r : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 200))
   const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
-  const [perfil, setPerfil] = useLocal('perfil_v1', { nombre: 'Ana Pérez', doc: '', email: '', tel: '', dir: '', pais: 'Uruguay', genero: '', foto: '' })
+  const [perfil, setPerfil] = useLocal('perfil_v1', { nombre: YO.nombre, doc: YO.doc, email: YO.email, tel: '', dir: '', pais: 'Uruguay', genero: '', foto: '' })
   const [ctx0, setCtx] = useLocal('ctx', 'personal')
   const misEstudios = estudios.filter((e) => e.estado === 'Aprobado' && e.miembros.some((m) => m.doc === YO.doc && m.estado === 'Activo'))
   const ctx = ctx0 === 'personal' || misEstudios.some((e) => e.id === ctx0) ? ctx0 : 'personal'

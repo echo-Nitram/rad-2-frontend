@@ -16,7 +16,7 @@ export default function Assistant() {
   const [on, setOn] = useState(true)
   const [inp, setInp] = useState('')
   const [busy, setBusy] = useState(false)
-  const [msgs, setMsgs] = useState([{ r: 'a', t: 'Hola Ana. Entiendo en qué pantalla estás y qué tenés en tu cuenta. Preguntame lo que necesites.', done: true }])
+  const [msgs, setMsgs] = useState([{ r: 'a', t: `Hola ${(st.perfil.nombre || '').split(' ')[0]}. Entiendo en qué pantalla estás y qué tenés en tu cuenta. Preguntame lo que necesites.`, done: true }])
   useSyncExternalStore(subscribe, version); const adj = getAdjuntos(); const [errAdj, setErrAdj] = useState(''); const [leyendo, setLeyendo] = useState(false)
   const subir = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setLeyendo(true); const er = []; for (const f of fs.slice(0, 5)) { const m = await agregar(f); if (m) er.push(m) } setLeyendo(false); setErrAdj(er.join(' · ')) }
   const fin = useRef(null); const tm = useRef([])
