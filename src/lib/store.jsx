@@ -81,10 +81,10 @@ export function Provider({ children }) {
   const perm = (k) => ctx === 'personal' || !!ctxEstudio?.miembros.find((m) => m.doc === YO.doc)?.perms[k]
   const addToCart = (item) => setCart((c) => [...c, { ...item, ctx, id: Date.now() + Math.random() }])
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
-  const present = (items) => { // presenta y devuelve el número asignado
-    const n = String(seq); setSeq(seq + 1)
-    setExps((e) => [...items.map((i) => ({ n, t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas })), ...e])
-    return n
+  const present = (items) => { // presenta y devuelve los números asignados, uno por trámite, separados por guion
+    const nums = items.map((_, k) => String(seq + k)); setSeq(seq + items.length)
+    setExps((e) => [...items.map((i, k) => ({ n: nums[k], t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas })), ...e])
+    return nums.join('-')
   }
   return <Ctx.Provider value={{ perfil, setPerfil, estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
 }
