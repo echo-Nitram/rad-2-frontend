@@ -30,13 +30,17 @@ export function lineasPatente(invencion, reiv) {
 export const totalUI = (lineas) => lineas.reduce((a, l) => a + l.ui, 0)
 export const totalPesos = (lineas) => lineas.reduce((a, l) => a + pesos(l.ui), 0)
 
-// Descuentos: regla = { id, nombre, pct, activo, aplica: { [servicio]: true } }. pyme = { estado: 'Vigente', hasta }.
-export const SERVICIOS = [['marca1', 'Marca, primera clase'], ['marcaAd', 'Marca, clases adicionales'], ['patente', 'Patente de invención'], ['reiv', 'Reivindicaciones adicionales'], ['modelo', 'Modelo de utilidad o diseño'], ['escrito', 'Escritos (domicilio, nombre, transferencia, licencia)']]
-export const DESC_DEF = [{ id: 'pyme', nombre: 'Mipyme con certificado vigente', pct: 90, activo: true, aplica: { marca1: true, marcaAd: true, patente: true, reiv: true, modelo: true, escrito: false } }]
-export function conDescuento(lineas, pyme, reglas) {
-  const r = (reglas || []).find((x) => x.id === 'pyme')
-  if (!r || !r.activo || pyme?.estado !== 'Vigente') return lineas
-  const base = lineas.filter((l) => l.k && r.aplica[l.k]).reduce((a, l) => a + l.ui, 0)
-  if (!base) return lineas
-  return [...lineas, { label: `Descuento ${r.nombre} (${r.pct}%)`, ui: -Math.round(base * r.pct) / 100, k: 'desc' }]
+// Descuentos: regla = { id, nombre, pct, activo, verif: 'dinapyme' | 'declaracion', requisito, aplica: { [servicio]: true } }.
+// Cada servicio (tasa) se descuenta por separado. Si una tasa califica para más de un descuento elegido, se aplica el mayor (no se acumulan).
+export const SERVICIOS = [['marca1', 'Marca, primera clase'], ['marcaAd', 'Marca, clases adicionales'], ['patente', 'Patente de invención'], ['reiv', 'Reivindicaciones adicionales'], ['modelo', 'Modelo de utilidad o diseño'], ['esc_domicilio', 'Escrito: cambio de domicilio'], ['esc_nombre', 'Escrito: cambio de nombre'], ['esc_transferencia', 'Escrito: transferencia'], ['esc_licencia', 'Escrito: licencia o sublicencia']]
+export const DESC_DEF = [{ id: 'pyme', nombre: 'Mipyme con certificado vigente', pct: 90, activo: true, verif: 'dinapyme', requisito: 'Certificado Pyme vigente de DINAPYME', aplica: { marca1: true, marcaAd: true, patente: true, reiv: true, modelo: true } }]
+export const verifDe = (r) => r.verif || (r.id === 'pyme' ? 'dinapyme' : 'declaracion')
+// sel = { [idDescuento]: { estado: 'Vigente' | 'Declarado' | ... } }
+export function conDescuento(lineas, sel, reglas) {
+  const act = (reglas || []).filter((r) => r.activo && ['Vigente', 'Declarado'].includes(sel?.[r.id]?.estado))
+  if (!act.length) return lineas
+  const por = {}
+  lineas.forEach((l) => { if (!l.k || l.ui <= 0) return; const m = act.filter((r) => r.aplica?.[l.k]).sort((a, b) => b.pct - a.pct)[0]; if (m) por[m.id] = (por[m.id] || 0) + l.ui * m.pct / 100 })
+  const extra = act.filter((r) => por[r.id]).map((r) => ({ label: `Descuento ${r.nombre} (${r.pct}%)`, ui: -Math.round(por[r.id] * 1e6) / 1e6, k: 'desc' }))
+  return [...lineas, ...extra]
 }

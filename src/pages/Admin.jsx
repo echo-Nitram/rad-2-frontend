@@ -67,14 +67,22 @@ function Notificaciones() {
 }
 
 function Descuentos() {
-  const { descuentos, setDescuentos, log } = useStore(); const r = descuentos.find((x) => x.id === 'pyme')
-  const up = (patch, msg) => { setDescuentos(descuentos.map((x) => (x.id === 'pyme' ? { ...x, ...patch } : x))); log('Descuento mipyme: ' + msg) }
-  return (<section className="card stack"><h2>Descuentos</h2>
-    <div className="muted small">Algunos servicios tienen descuento y otros no. Acá definís el porcentaje y a qué servicios aplica. Los servicios y porcentajes de abajo son de ejemplo hasta confirmarlos con la normativa.</div>
-    <label className="chk"><input type="checkbox" checked={r.activo} onChange={(e) => up({ activo: e.target.checked }, e.target.checked ? 'activado' : 'desactivado')} /> <b>{r.nombre}</b> (requiere Certificado Pyme vigente de DINAPYME)</label>
-    <label className="lbl">Porcentaje de descuento<input type="number" min="0" max="100" value={r.pct} onChange={(e) => setDescuentos(descuentos.map((x) => (x.id === 'pyme' ? { ...x, pct: Math.max(0, Math.min(100, +e.target.value || 0)) } : x)))} onBlur={() => log('Descuento mipyme: ' + r.pct + '%')} /></label>
-    <b>Servicios con descuento</b>
-    {SERVICIOS.map(([k, n]) => <label key={k} className="chk"><input type="checkbox" checked={!!r.aplica[k]} onChange={(e) => up({ aplica: { ...r.aplica, [k]: e.target.checked } }, n + (e.target.checked ? ' incluido' : ' excluido'))} /> {n}</label>)}</section>)
+  const { descuentos, setDescuentos, log } = useStore()
+  const upd = (id, patch, msg) => { setDescuentos(descuentos.map((x) => (x.id === id ? { ...x, ...patch } : x))); if (msg) log(`Descuento "${descuentos.find((x) => x.id === id).nombre}": ${msg}`) }
+  const nuevo = () => { const id = 'd' + Date.now(); setDescuentos([...descuentos, { id, nombre: 'Nuevo descuento', pct: 10, activo: false, verif: 'declaracion', requisito: 'Describí el requisito', aplica: {} }]); log('Descuento nuevo creado') }
+  const quitar = (r) => { setDescuentos(descuentos.filter((x) => x.id !== r.id)); log(`Descuento "${r.nombre}" eliminado`) }
+  return (<section className="stack"><h2>Descuentos</h2>
+    <div className="muted small">Cada descuento se calcula por separado sobre cada tasa que lo incluye. Si una tasa califica para varios, se aplica el mayor. Los valores iniciales son de ejemplo hasta confirmarlos con la normativa.</div>
+    {descuentos.map((r) => <div key={r.id} className="card stack">
+      <label className="chk"><input type="checkbox" checked={r.activo} onChange={(e) => upd(r.id, { activo: e.target.checked }, e.target.checked ? 'activado' : 'desactivado')} /> <b>Activo</b></label>
+      <label className="lbl">Nombre<input value={r.nombre} onChange={(e) => upd(r.id, { nombre: e.target.value })} onBlur={() => log('Descuento renombrado: ' + r.nombre)} /></label>
+      <label className="lbl">Porcentaje<input type="number" min="0" max="100" value={r.pct} onChange={(e) => upd(r.id, { pct: Math.max(0, Math.min(100, +e.target.value || 0)) })} onBlur={() => log(`Descuento "${r.nombre}": ${r.pct}%`)} /></label>
+      <label className="lbl">Requisito que ve el cliente<input value={r.requisito || ''} onChange={(e) => upd(r.id, { requisito: e.target.value })} /></label>
+      <label className="lbl">Cómo se verifica<select style={{ height: 48 }} value={r.verif || (r.id === 'pyme' ? 'dinapyme' : 'declaracion')} onChange={(e) => upd(r.id, { verif: e.target.value }, 'verificación ' + e.target.value)}><option value="dinapyme">Consulta a DINAPYME por RUT (Certificado Pyme)</option><option value="declaracion">Declaración y comprobante, revisa un funcionario</option></select></label>
+      <b>Servicios con descuento</b>
+      {SERVICIOS.map(([k, n]) => <label key={k} className="chk"><input type="checkbox" checked={!!r.aplica?.[k]} onChange={(e) => upd(r.id, { aplica: { ...r.aplica, [k]: e.target.checked } }, n + (e.target.checked ? ' incluido' : ' excluido'))} /> {n}</label>)}
+      <button className="btnlink" onClick={() => quitar(r)}>Eliminar descuento</button></div>)}
+    <button className="btn" onClick={nuevo}>Agregar descuento</button></section>)
 }
 
 function Tasas() {
