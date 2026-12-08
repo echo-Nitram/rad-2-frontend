@@ -27,12 +27,13 @@ export default function Marca() {
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
+  const nom = f.nombre.trim() || 'Signo figurativo'
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
   const pGuardado = ctx !== 'personal' ? buscarPoder(de.poderes, f.doc, f.titular) : null
   const titularEsYo = !!f.doc && dig(f.doc) === dig(yo.doc) && !f.cotitulares.length
   const otroTitular = (f.doc && f.doc !== yo.doc) || f.cotitulares.length > 0
   const eTit = () => (!f.titular.trim() || !f.doc.trim() ? 'Falta el nombre o el documento del titular.' : ![f, ...f.cotitulares].every(generoOk) ? 'Falta el género de alguna persona física. Podés elegir "Prefiero no decir".' : f.cotitulares.some((c) => !c.titular || !c.doc) ? 'Completá el nombre y el documento de cada titular adicional.' : '')
-  const eMarca = () => (!f.nombre.trim() ? 'Falta la denominación de la marca.' : f.mixta && !f.logo ? 'Falta el logo de la marca mixta.' : f.mixta && !String(f.colores).trim() ? 'Indicá los colores del logo, o 0 si es blanco y negro o gris.' : '')
+  const eMarca = () => (f.mixta && !f.logo ? 'Falta el logo de la marca.' : !f.mixta && !f.nombre.trim() ? 'Falta la denominación de la marca.' : f.mixta && !String(f.colores).trim() ? 'Indicá los colores del logo, o 0 si es blanco y negro o gris.' : '')
   const eCl = () => (!f.clases.length ? 'Elegí al menos una clase.' : f.clases.some(vacia) ? 'Alguna clase no tiene descripción: elegí un producto o servicio, o escribí uno.' : '')
   const eRep = () => (R.error(f.rep, { titularEsYo }) ? R.error(f.rep, { titularEsYo }) : !f.domUy.trim() ? 'Falta el domicilio constituido en Uruguay.' : otroTitular && poderError(f.poder) ? poderError(f.poder) : otroTitular && !f.cartaPoder ? 'Falta la carta poder o autorización firmada por el titular, en PDF.' : '')
   const steps = [
@@ -48,7 +49,7 @@ export default function Marca() {
         <button className="btnlink" onClick={() => setF((x) => ({ ...x, cotitulares: x.cotitulares.filter((_, j) => j !== i) }))}>Quitar este titular</button></div>) })}
       <button className="btn2" onClick={() => setF((x) => ({ ...x, cotitulares: [...x.cotitulares, { ...TITULAR_VACIO }] }))}>+ Agregar otro titular</button></> },
     { name: 'La marca', check: eMarca, body: <>
-      <Field label="Denominación" value={f.nombre} onChange={set('nombre')} />
+      <Field label={f.mixta ? 'Denominación (opcional si el signo es solo figurativo)' : 'Denominación'} value={f.nombre} onChange={set('nombre')} />
       <b>Tipo de signo</b>
       <button className={'chip ' + (!f.mixta ? 'sel' : '')} onClick={() => set('mixta')(false)}>Denominativa · solo texto</button>
       <button className={'chip ' + (f.mixta ? 'sel' : '')} onClick={() => set('mixta')(true)}>Emblemática o mixta · con logo</button>
@@ -64,7 +65,7 @@ export default function Marca() {
       {otroTitular && pGuardado && !f.cartaPoder && <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{pGuardado.titular}</b> ({pGuardado.archivo?.name}).</div><button className="btn2" onClick={() => setF((x) => ({ ...x, cartaPoder: pGuardado.archivo, poder: { fecha: pGuardado.fecha, firmaOk: pGuardado.firmaOk } }))}>Usar ese poder</button></div>}{otroTitular && <PoderCampos value={f.poder} onChange={set('poder')} />}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
-      {[['Titular', f.titular || '—'], ['Marca', f.nombre || '—'], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.rep.modo === 'titular' ? 'El titular, por sí mismo' : (R.datos(f.rep)?.nombre || '—') + (R.datos(f.rep)?.cod ? ' · agente Nº ' + R.datos(f.rep).cod : ' · sin número de agente')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
+      {[['Titular', f.titular || '—'], ['Marca', nom], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.rep.modo === 'titular' ? 'El titular, por sí mismo' : (R.datos(f.rep)?.nombre || '—') + (R.datos(f.rep)?.cod ? ' · agente Nº ' + R.datos(f.rep).cod : ' · sin número de agente')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
       <Descuentos doc={f.doc} value={f.descs} onChange={(v) => setF((x) => ({ ...x, descs: v }))} lineas={base} />
       {lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$ {fmt(pesos(l.ui))}</span></div>)}
       {err && <div className="warn card small">{err}</div>}
@@ -72,7 +73,7 @@ export default function Marca() {
   ]
   const finish = () => { const f0 = [[0, eTit()], [1, eMarca()], [2, eCl()], [3, eRep()]].find(([, m]) => m); if (f0) { setErr(f0[1]); setStep(f0[0]); return }
     setErr('');
-    addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', datos: { denominacion: f.nombre, clases: f.clases, titular: f.titular, doc: f.doc, cotitulares: f.cotitulares.length, terminos: f.terminos, trad: f.trad, colores: f.colores }, lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))], sol: solMarca({ f, rep: R.datos(f.rep) }) }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
+    addToCart({ t: `Marca ${nom}`, nombre: nom, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', datos: { denominacion: nom, clases: f.clases, titular: f.titular, doc: f.doc, cotitulares: f.cotitulares.length, terminos: f.terminos, trad: f.trad, colores: f.colores }, lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))], sol: solMarca({ f, rep: R.datos(f.rep) }) }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
     clearDraft(dk); nav('/carrito') }
   const irPaso = (x) => { const nom = steps.map((s) => s.name); const i = x === 'siguiente' ? Math.min(step + 1, nom.length - 1) : x === 'atras' ? Math.max(step - 1, 0) : nom.indexOf(x); if (i < 0) return `No existe el paso "${x}". Pasos: ${nom.join(', ')}.`; setStep(i) }
   const claseAg = ({ numero, opciones, descripcion_personalizada: dp }) => { const k = NIZA[(numero | 0) - 1]; if (!k) return `La clase ${numero} no existe (son 1 a 45).`

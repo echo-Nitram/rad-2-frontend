@@ -20,7 +20,7 @@ export function solMarca({ f, rep }) {
   tits.forEach((t, i) => { t.t = i === 0 ? 'Titular' : 'Titular ' + (i + 1) })
   return { doc: 'Solicitud de Registro de Marca', sub: f.mixta ? 'Marca mixta' : 'Marca denominativa', logo: f.mixta && f.logo ? { id: f.logo.id || null, name: f.logo.name, img: f.logo.prev?.[0] || null } : null,
     secciones: [
-      { t: 'La marca', filas: filas([['Denominación', f.nombre], ['Tipo de signo', f.mixta ? 'Mixta (denominación y logo)' : 'Denominativa'], ['Colores reivindicados', f.mixta ? (String(f.colores) === '0' ? 'Blanco y negro o gris' : f.colores) : ''], ['Derechos sobre los términos', f.terminos], ['Traducción o transliteración', f.trad], ['Observaciones', f.obs]]) },
+      { t: 'La marca', filas: filas([['Denominación', f.nombre || (f.mixta ? 'Sin denominación (signo figurativo)' : '')], ['Tipo de signo', f.mixta ? 'Mixta (denominación y logo)' : 'Denominativa'], ['Colores reivindicados', f.mixta ? (String(f.colores) === '0' ? 'Blanco y negro o gris' : f.colores) : ''], ['Derechos sobre los términos', f.terminos], ['Traducción o transliteración', f.trad], ['Observaciones', f.obs]]) },
       { t: 'Titulares', personas: tits },
       { t: 'Representante', filas: [...repFilas(rep), ...filas([['Domicilio constituido en Uruguay', f.domUy]]), ...(rep && !rep.propio ? poderFilas(f.poder) : [])] },
       { t: 'Clases de Niza', cols: ['Clase', 'Productos y/o servicios a proteger'], rows: (f.clases || []).map((c) => [String(c.n), `${NIZA[c.n - 1]?.t ? NIZA[c.n - 1].t + ': ' : ''}${descripcion(c)}`]) },
