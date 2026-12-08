@@ -13,7 +13,7 @@ import { coloresDe, textoDe } from '../lib/logoAuto.js'
 import TitularCampos, { TITULAR_VACIO, CAMPOS_TITULAR } from '../components/TitularCampos.jsx'
 import Representante, { REP_VACIO, useRepresentante } from '../components/Representante.jsx'
 import Descuentos from '../components/DescuentoPyme.jsx'
-const VACIO = { ...TITULAR_VACIO, nombre: '', mixta: false, colores: '', trad: '', obs: '', clases: [], descs: {}, rep: REP_VACIO, poder: {}, prio: '', logo: null, tipoPersona: 'fisica', genero: '', terminos: 'TODOS', domUy: '', cartaPoder: null, cotitulares: [] }
+const VACIO = { ...TITULAR_VACIO, nombre: '', mixta: false, auto: {}, colores: '', trad: '', obs: '', clases: [], descs: {}, rep: REP_VACIO, poder: {}, prio: '', logo: null, tipoPersona: 'fisica', genero: '', terminos: 'TODOS', domUy: '', cartaPoder: null, cotitulares: [] }
 export default function Marca() {
   const { addToCart, ctx, ctxEstudio, niza, descuentos, perfil } = useStore(); const yo = { nombre: perfil.nombre || YO.nombre, doc: perfil.doc || YO.doc, email: perfil.email || YO.email, tel: perfil.tel || '', dir: perfil.dir || '', pais: perfil.pais || '' }; const nav = useNavigate(); const R = useRepresentante(); const miPerfil = perfil
   const dk = 'marca:' + ctx; const d0 = loadDraft(dk)
@@ -29,7 +29,7 @@ export default function Marca() {
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
   const nom = f.nombre.trim() || 'Signo figurativo'; const tipoSigno = !f.mixta ? 'Denominativa' : f.nombre.trim() ? 'Mixta' : 'Figurativa'; const [leyendo, setLeyendo] = useState(false)
-  const subirLogo = async (m) => { set('logo')(m); const src = m?.prev?.[0]; if (!src) return; setLeyendo(true); const [c, t] = await Promise.all([coloresDe(src), textoDe(src)]); setLeyendo(false); setF((x) => (x.logo?.id !== m.id ? x : { ...x, colores: String(x.colores).trim() ? x.colores : c, nombre: x.nombre.trim() ? x.nombre : t })) }
+  const subirLogo = async (m) => { set('logo')(m); const src = m?.prev?.[0]; if (!src) return; setLeyendo(true); const [c, t] = await Promise.all([coloresDe(src), textoDe(src)]); setLeyendo(false); setF((x) => { if (x.logo?.id !== m.id) return x; const au = x.auto || {}; const libre = (v, a0) => !String(v).trim() || v === a0; return { ...x, colores: libre(x.colores, au.colores) ? c : x.colores, nombre: libre(x.nombre, au.nombre) ? t : x.nombre, auto: { colores: c, nombre: t } } }) }
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
   const pGuardado = ctx !== 'personal' ? buscarPoder(de.poderes, f.doc, f.titular) : null
   const titularEsYo = !!f.doc && dig(f.doc) === dig(yo.doc) && !f.cotitulares.length
