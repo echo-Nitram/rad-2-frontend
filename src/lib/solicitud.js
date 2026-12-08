@@ -73,6 +73,15 @@ export const SOL_EJEMPLOS = {
   '000003': { doc: 'Solicitud de Registro de Software', sub: 'Programa de ordenador', secciones: [
     { t: 'La obra', filas: filas([['Título', 'Gestor de turnos'], ['Versión', '1.0'], ['Clasificación', 'Programa de ordenador']]) }, { t: 'Resumen', texto: 'Aplicación web para reservar y administrar turnos de atención en consultorios y comercios.' },
     { t: 'Titular', personas: [{ filas: filas([['Nombre', 'Ana Pérez'], ['Documento', '1.234.567-8'], ['Tipo de persona', 'Persona física']]) }] }, { t: 'Autores', cols: ['Nombre', 'Documento', 'Género'], rows: [['Ana Pérez', '1.234.567-8', 'Prefiere no decir']] }], adjuntos: [] },
+  '000005': { doc: 'Solicitud de Registro de Patente', sub: 'Patente de invención', secciones: [
+    { t: 'La invención', filas: filas([['Tipo de solicitud', 'Patente de invención'], ['Título', 'Sensor de humedad de suelo']]) }, { t: 'Resumen', texto: 'Dispositivo que mide la humedad del suelo mediante dos electrodos y envía los datos por radio a una central de riego.' },
+    { t: 'Solicitantes', personas: [{ t: 'Solicitante', ...persona({ nombre: 'Agro Sensores S.A.', doc: '21 678901 0014', tipoPersona: 'juridica', nac: 'Uruguay', dir: 'Camino Maldonado 5500, Montevideo' }) }] },
+    { t: 'Inventores', cols: ['Nombre', 'Nacionalidad', 'País de residencia', 'Género'], rows: [['Lucía Fernández', 'Uruguaya', 'Uruguay', 'Femenino'], ['Martín Silva', 'Uruguaya', 'Uruguay', 'Masculino']] }, repEstudio('Estudio Ejemplo'),
+    { t: 'Prioridades', cols: ['Fecha', 'País u oficina', 'Número', 'Código DAS'], rows: [['10/06/2026', 'Uruguay', 'P-2026-0415', '—']] }], adjuntos: [] },
+  '000006': { doc: 'Solicitud de Registro de Patente', sub: 'Diseño industrial', secciones: [
+    { t: 'El diseño', filas: filas([['Tipo de solicitud', 'Diseño industrial'], ['Título', 'Silla apilable']]) },
+    { t: 'Solicitantes', personas: [{ t: 'Solicitante', ...persona({ nombre: 'Muebles del Plata Ltda.', doc: '21 789012 0017', tipoPersona: 'juridica', nac: 'Uruguay', dir: 'Ruta 8 km 20, Canelones' }) }] },
+    { t: 'Autores o creadores', cols: ['Nombre', 'Nacionalidad', 'País de residencia', 'Género'], rows: [['Sofía Acosta', 'Uruguaya', 'Uruguay', 'Femenino']] }, repEstudio('Estudio Ejemplo')], adjuntos: [] },
   '000004': { doc: 'Solicitud de Registro de Marca', sub: 'Marca denominativa', secciones: [
     { t: 'La marca', filas: filas([['Denominación', 'NAVEGA'], ['Tipo de signo', 'Denominativa'], ['Derechos sobre los términos', 'TODOS']]) },
     { t: 'Titulares', personas: [{ t: 'Titular', ...persona(personaSeed('Navega Servicios S.R.L.', '21 567890 0011', 'Rambla 25 de Agosto 100')) }] }, repEstudio('Estudio Norte'), clasesSeed(39, 'Transporte, embalaje y almacenamiento de mercancías; organización de viajes.')], adjuntos: [] },

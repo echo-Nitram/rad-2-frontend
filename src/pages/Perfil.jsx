@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useStore } from '../lib/store.jsx'
+import { useStore, reiniciarDatosPrueba } from '../lib/store.jsx'
 import { useLang } from '../lib/i18n.jsx'
 import { Field } from '../components/Wizard.jsx'
 import TipoGenero from '../components/Persona.jsx'
@@ -9,7 +9,7 @@ const reducir = (file) => new Promise((ok, no) => { const img = new Image(); con
   img.onerror = () => { URL.revokeObjectURL(u); no(new Error('imagen')) }; img.src = u })
 export default function Perfil() {
   const { perfil, setPerfil } = useStore(); const { t } = useLang()
-  const [f, setF] = useState(perfil); const [msg, setMsg] = useState(''); const [err, setErr] = useState('')
+  const [f, setF] = useState(perfil); const [msg, setMsg] = useState(''); const [rst, setRst] = useState(false); const [err, setErr] = useState('')
   const set = (k) => (v) => { setF({ ...f, [k]: v }); setMsg('') }
   const foto = async (e) => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; if (!/^image\/(jpeg|png|webp)$/.test(a.type)) { setErr(t('Elegí una imagen (JPG, PNG o WEBP).')); return } setErr(''); try { set('foto')(await reducir(a)) } catch { setErr(t('Elegí una imagen (JPG, PNG o WEBP).')) } }
   const ini = (f.nombre || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase()
@@ -22,5 +22,7 @@ export default function Perfil() {
       <Field label={t('Nombre completo')} value={f.nombre} onChange={set('nombre')} /><Field label={t('Documento')} value={f.doc} onChange={set('doc')} /><Field label={t('Correo electrónico')} value={f.email} onChange={set('email')} /><Field label={t('Teléfono')} value={f.tel} onChange={set('tel')} /><Field label={t('Domicilio')} value={f.dir} onChange={set('dir')} /><Field label={t('País')} value={f.pais} onChange={set('pais')} />
       <TipoGenero sinTipo genero={f.genero} onGenero={set('genero')} /></div>
     <div className="muted small">{t('Tus datos se guardan en este navegador y se usan para precargar tus presentaciones.')}</div>
-    <button className="btn" onClick={() => { setPerfil(f); setMsg(t('Guardado ✓')) }}>{t('Guardar cambios')}</button>{msg && <div className="ok small" role="status">{msg}</div>}</div>)
+    <button className="btn" onClick={() => { setPerfil(f); setMsg(t('Guardado ✓')) }}>{t('Guardar cambios')}</button>{msg && <div className="ok small" role="status">{msg}</div>}
+    <section className="card stack"><h2>Datos de prueba</h2><div className="muted small">Borra los expedientes, el carrito, los avisos, los borradores y los archivos guardados en este navegador, y vuelve a cargar los ejemplos. Tu perfil y el idioma se mantienen.</div>
+      {!rst ? <button className="btn2" onClick={() => setRst(true)}>Restablecer datos de prueba</button> : <div className="row wrap"><button className="btn" style={{ width: 'auto' }} onClick={() => { reiniciarDatosPrueba(); window.location.assign('/inicio') }}>Sí, borrar y volver a cargar</button><button className="btn2" style={{ width: 'auto' }} onClick={() => setRst(false)}>Cancelar</button></div>}</section></div>)
 }

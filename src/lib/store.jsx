@@ -8,6 +8,13 @@ export function useLocal(key, initial) {
   return [v, setV]
 }
 export const DRAFT_DIAS = 7
+// Datos de prueba: expedientes, carrito, avisos, borradores, titulares guardados, estudios y archivos. No toca el perfil, el idioma ni la configuración de administración.
+const DATOS_VER = '2026-12-08'
+export function reiniciarDatosPrueba() {
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); ks.forEach((k) => { if (/^(cart2|exps3|seq|avisos|audit|incidentes_v1|estudios_v2|notas_asist|ctx|asist_open)$/.test(k) || /^(draft:|titulares:)/.test(k)) localStorage.removeItem(k) }); localStorage.setItem('datos_ver', DATOS_VER) } catch {}
+  try { sessionStorage.clear() } catch {}
+  try { indexedDB.deleteDatabase('rad_archivos') } catch {} }
+try { if (localStorage.getItem('datos_ver') !== DATOS_VER) reiniciarDatosPrueba() } catch {}
 // Sistemas integrados que monitorea administración. crit = qué se ve afectado si no funciona.
 export const SIS_DEF = [
   { id: 'pasarela', n: 'Pasarela de pagos de Antel', crit: 'No se puede pagar ni presentar.', estado: 'Operativo', desde: null, nota: '', publicar: true },
@@ -53,6 +60,8 @@ const EJEMPLOS = [
   { n: '000001', t: 'AURORA', k: 'Marca mixta', e: 'Vista de forma', p: '8/12', ctx: 'e1', pago: 'Acreditado', f: '2026-11-12', hist: [{ f: '2026-11-12', x: 'Presentado' }, { f: '2026-11-13', x: 'Pago acreditado' }, { f: '2026-12-02', x: 'Estado: Vista de forma' }] },
   { n: '000002', t: 'LUMEN', k: 'Marca denominativa', e: 'Concedida', p: '18/01/27', ctx: 'e1', pago: 'Acreditado', f: '2026-03-10', hist: [{ f: '2026-03-10', x: 'Presentado' }, { f: '2026-03-11', x: 'Pago acreditado' }, { f: '2026-07-20', x: 'Estado: Concedida' }] },
   { n: '000003', t: 'Gestor de turnos', k: 'Software', e: 'En examen de forma', p: '—', ctx: 'personal', pago: 'Sin costo', f: '2026-10-05', hist: [{ f: '2026-10-05', x: 'Presentado' }, { f: '2026-10-08', x: 'Estado: En examen de forma' }] },
+  { n: '000005', t: 'Sensor de humedad de suelo', k: 'Patente', e: 'En examen de forma', p: '—', ctx: 'e1', pago: 'Acreditado', f: '2026-11-20', hist: [{ f: '2026-11-20', x: 'Presentado' }, { f: '2026-11-21', x: 'Pago acreditado' }, { f: '2026-11-27', x: 'Estado: En examen de forma' }] },
+  { n: '000006', t: 'Silla apilable', k: 'Diseño industrial', e: 'Presentado', p: '—', ctx: 'e1', pago: 'Acreditado', f: '2026-12-01', hist: [{ f: '2026-12-01', x: 'Presentado' }, { f: '2026-12-02', x: 'Pago acreditado' }] },
   { n: '000004', t: 'NAVEGA', k: 'Marca denominativa', e: 'Presentado', p: '—', ctx: 'e2', pago: 'Acreditado', f: '2026-11-28', hist: [{ f: '2026-11-28', x: 'Presentado' }, { f: '2026-11-29', x: 'Pago acreditado' }] },
 ]
 export function Provider({ children }) {
