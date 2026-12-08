@@ -15,12 +15,12 @@ const lista = (a) => a.filter(Boolean)
 const repFilas = (r) => (!r || r.propio ? [['Actúa', 'El propio titular']] : filas([['Nombre', r.nombre], ['Código de agente', r.cod || 'Sin número de agente'], ['Nacionalidad', r.nac], ['Domicilio', r.dir], ['País de residencia', r.pais], ['Código postal', r.cp], ['Teléfono/FAX', r.tel], ['Correo electrónico', r.email], ['Localidad', r.loc], ['Departamento o estado', r.depto], ['Documento', r.doc]]))
 const poderFilas = (p) => (p?.fecha ? [['Fecha del poder', fechaES(p.fecha)], ['Vigente hasta', fechaES(venceEl(p.fecha))], ['Firma y lugar verificados', p.firmaOk ? 'Sí' : 'No']] : [])
 
-export function solMarca({ f, rep }) {
+export function solMarca({ f, rep, tipoSigno = f.mixta ? 'Mixta' : 'Denominativa' }) {
   const tits = [f, ...(f.cotitulares || [])].map((p) => persona({ nombre: p.titular, doc: p.doc, tipoPersona: p.tipoPersona, genero: p.genero, nac: p.nac, dir: p.dir, loc: p.loc, depto: p.depto, cp: p.cp, pais: p.pais, tel: p.tel, email: p.email }))
   tits.forEach((t, i) => { t.t = i === 0 ? 'Titular' : 'Titular ' + (i + 1) })
-  return { doc: 'Solicitud de Registro de Marca', sub: f.mixta ? 'Marca mixta' : 'Marca denominativa', logo: f.mixta && f.logo ? { id: f.logo.id || null, name: f.logo.name, img: f.logo.prev?.[0] || null } : null,
+  return { doc: 'Solicitud de Registro de Marca', sub: 'Marca ' + tipoSigno.toLowerCase(), logo: f.mixta && f.logo ? { id: f.logo.id || null, name: f.logo.name, img: f.logo.prev?.[0] || null } : null,
     secciones: [
-      { t: 'La marca', filas: filas([['Denominación', f.nombre || (f.mixta ? 'Sin denominación (signo figurativo)' : '')], ['Tipo de signo', f.mixta ? 'Mixta (denominación y logo)' : 'Denominativa'], ['Colores reivindicados', f.mixta ? (String(f.colores) === '0' ? 'Blanco y negro o gris' : f.colores) : ''], ['Derechos sobre los términos', f.terminos], ['Traducción o transliteración', f.trad], ['Observaciones', f.obs]]) },
+      { t: 'La marca', filas: filas([['Denominación', f.nombre || (f.mixta ? 'Sin denominación (signo figurativo)' : '')], ['Tipo de signo', tipoSigno === 'Mixta' ? 'Mixta (denominación y logo)' : tipoSigno === 'Figurativa' ? 'Figurativa (solo logo)' : 'Denominativa'], ['Colores reivindicados', f.mixta ? (String(f.colores) === '0' ? 'Blanco y negro o gris' : f.colores) : ''], ['Derechos sobre los términos', f.terminos], ['Traducción o transliteración', f.trad], ['Observaciones', f.obs]]) },
       { t: 'Titulares', personas: tits },
       { t: 'Representante', filas: [...repFilas(rep), ...filas([['Domicilio constituido en Uruguay', f.domUy]]), ...(rep && !rep.propio ? poderFilas(f.poder) : [])] },
       { t: 'Clases de Niza', cols: ['Clase', 'Productos y/o servicios a proteger'], rows: (f.clases || []).map((c) => [String(c.n), `${NIZA[c.n - 1]?.t ? NIZA[c.n - 1].t + ': ' : ''}${descripcion(c)}`]) },

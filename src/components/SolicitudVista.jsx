@@ -5,7 +5,7 @@ const Filas = ({ filas, q }) => (<div className="kvs">{filas.map(([k, v], i) => 
 export default function SolicitudVista({ sol }) {
   const { quien } = useStore(); const q = (v) => (typeof v === 'string' ? quien(v) : v)
   return (<>
-    {sol.logo?.img && <section className="card stack"><h2>Signo solicitado</h2><div className="logo-box"><img src={sol.logo.img} alt={`Logo de la marca${sol.logo.name ? ' (' + sol.logo.name + ')' : ''}`} /></div></section>}
+    {sol.logo?.img && <section className="card stack"><h2>Signo solicitado</h2><div className="logo-box"><img src={sol.logo.img} alt="Logo de la marca" /></div></section>}
     {sol.secciones.map((s, i) => (<section key={i} className="card stack"><h2>{s.t}</h2>
       {s.filas && <Filas filas={s.filas} q={q} />}
       {s.personas && s.personas.map((p, j) => (<div key={j} className={s.personas.length > 1 ? 'subcard' : ''}>{p.t && s.personas.length > 1 && <b className="small blue">{p.t}</b>}<Filas filas={p.filas} q={q} /></div>))}

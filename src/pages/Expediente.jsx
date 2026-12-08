@@ -32,5 +32,5 @@ export default function Expediente() {
       return (<div key={a.id} className="row between wrap"><div><b>{a.tag}</b><div className="muted small">{a.estado === 'Notificada' ? 'Abierta' : 'Sin abrir'}{f ? ` · plazo ${f.toLocaleDateString('es-UY')} (${cuandoTxt(dias)})` : ''}</div></div>
         <div className="row">{f && <Link to={'/plazo/' + a.id} className="lnk">Ver plazo</Link>}<Link to={'/avisos?a=' + a.id} className="lnk">Abrir aviso</Link></div></div>) }) : <div className="muted">No hay notificaciones para este expediente.</div>}</section>
     {esc.length > 0 && <section className="card stack"><h2>Escritos presentados</h2>{esc.map((y) => <Link key={y.n} to={'/expediente/' + y.n} className="row between lnk"><span>{y.n} · {y.t}</span><span className="muted">{y.e}</span></Link>)}</section>}
-    <Link to="/escrito" className="btn2">Presentar un escrito</Link></div>)
+    <Link to={'/escrito?exp=' + x.n} className="btn2">Presentar un escrito</Link></div>)
 }

@@ -9,6 +9,7 @@ import { NIZA, descripcion, vacia } from '../data/niza.js'
 import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO, dig } from '../lib/store.jsx'
 import { lineasMarca, conDescuento, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
 import TipoGenero, { GENEROS, generoOk, personaDe } from '../components/Persona.jsx'
+import { coloresDe, textoDe } from '../lib/logoAuto.js'
 import TitularCampos, { TITULAR_VACIO, CAMPOS_TITULAR } from '../components/TitularCampos.jsx'
 import Representante, { REP_VACIO, useRepresentante } from '../components/Representante.jsx'
 import Descuentos from '../components/DescuentoPyme.jsx'
@@ -27,7 +28,8 @@ export default function Marca() {
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
-  const nom = f.nombre.trim() || 'Signo figurativo'
+  const nom = f.nombre.trim() || 'Signo figurativo'; const tipoSigno = !f.mixta ? 'Denominativa' : f.nombre.trim() ? 'Mixta' : 'Figurativa'; const [leyendo, setLeyendo] = useState(false)
+  const subirLogo = async (m) => { set('logo')(m); const src = m?.prev?.[0]; if (!src) return; setLeyendo(true); const [c, t] = await Promise.all([coloresDe(src), textoDe(src)]); setLeyendo(false); setF((x) => (x.logo?.id !== m.id ? x : { ...x, colores: String(x.colores).trim() ? x.colores : c, nombre: x.nombre.trim() ? x.nombre : t })) }
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
   const pGuardado = ctx !== 'personal' ? buscarPoder(de.poderes, f.doc, f.titular) : null
   const titularEsYo = !!f.doc && dig(f.doc) === dig(yo.doc) && !f.cotitulares.length
@@ -52,8 +54,8 @@ export default function Marca() {
       <Field label={f.mixta ? 'Denominación (opcional si el signo es solo figurativo)' : 'Denominación'} value={f.nombre} onChange={set('nombre')} />
       <b>Tipo de signo</b>
       <button className={'chip ' + (!f.mixta ? 'sel' : '')} onClick={() => set('mixta')(false)}>Denominativa · solo texto</button>
-      <button className={'chip ' + (f.mixta ? 'sel' : '')} onClick={() => set('mixta')(true)}>Emblemática o mixta · con logo</button>
-      {f.mixta && <><FileField label="Logo (.jpg, .jpeg, .tif o .tiff, hasta 512 KB)" acepta="logo" value={f.logo} onPick={set('logo')} /><Field label="Colores reivindicados (nombres o Pantone)" value={f.colores} onChange={set('colores')} /><button className="btn2 sm" onClick={() => set('colores')('0')}>El logo es blanco y negro o gris (colores = 0)</button></>}
+      <button className={'chip ' + (f.mixta ? 'sel' : '')} onClick={() => set('mixta')(true)}>Figurativa o mixta · con logo</button>
+      {f.mixta && <><FileField label="Logo (.jpg, .jpeg, .tif o .tiff, hasta 512 KB)" acepta="logo" value={f.logo} onPick={subirLogo} />{leyendo && <div className="muted small" role="status">Leyendo el logo para sugerir colores y denominación…</div>}<Field label="Colores reivindicados (nombres o Pantone)" value={f.colores} onChange={set('colores')} /><button className="btn2 sm" onClick={() => set('colores')('0')}>El logo es blanco y negro o gris (colores = 0)</button></>}
       <Field label="Términos sobre los que se reivindican derechos (podés poner TODOS)" value={f.terminos} onChange={set('terminos')} />
       <Field label="Traducción o transliteración (si corresponde)" value={f.trad} onChange={set('trad')} />
       <label className="lbl">Observaciones<textarea value={f.obs} onChange={(e) => set('obs')(e.target.value)} /></label></> },
@@ -65,7 +67,7 @@ export default function Marca() {
       {otroTitular && pGuardado && !f.cartaPoder && <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{pGuardado.titular}</b> ({pGuardado.archivo?.name}).</div><button className="btn2" onClick={() => setF((x) => ({ ...x, cartaPoder: pGuardado.archivo, poder: { fecha: pGuardado.fecha, firmaOk: pGuardado.firmaOk } }))}>Usar ese poder</button></div>}{otroTitular && <PoderCampos value={f.poder} onChange={set('poder')} />}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
-      {[['Titular', f.titular || '—'], ['Marca', nom], ['Tipo', f.mixta ? 'Mixta' : 'Denominativa'], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.rep.modo === 'titular' ? 'El titular, por sí mismo' : (R.datos(f.rep)?.nombre || '—') + (R.datos(f.rep)?.cod ? ' · agente Nº ' + R.datos(f.rep).cod : ' · sin número de agente')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
+      {[['Titular', f.titular || '—'], ['Marca', nom], ['Tipo', tipoSigno], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.rep.modo === 'titular' ? 'El titular, por sí mismo' : (R.datos(f.rep)?.nombre || '—') + (R.datos(f.rep)?.cod ? ' · agente Nº ' + R.datos(f.rep).cod : ' · sin número de agente')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
       <Descuentos doc={f.doc} value={f.descs} onChange={(v) => setF((x) => ({ ...x, descs: v }))} lineas={base} />
       {lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$ {fmt(pesos(l.ui))}</span></div>)}
       {err && <div className="warn card small">{err}</div>}
@@ -73,7 +75,7 @@ export default function Marca() {
   ]
   const finish = () => { const f0 = [[0, eTit()], [1, eMarca()], [2, eCl()], [3, eRep()]].find(([, m]) => m); if (f0) { setErr(f0[1]); setStep(f0[0]); return }
     setErr('');
-    addToCart({ t: `Marca ${nom}`, nombre: nom, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', datos: { denominacion: nom, clases: f.clases, titular: f.titular, doc: f.doc, cotitulares: f.cotitulares.length, terminos: f.terminos, trad: f.trad, colores: f.colores }, lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))], sol: solMarca({ f, rep: R.datos(f.rep) }) }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
+    addToCart({ t: `Marca ${nom}`, nombre: nom, tipo: 'Marca ' + tipoSigno.toLowerCase(), datos: { denominacion: nom, clases: f.clases, titular: f.titular, doc: f.doc, cotitulares: f.cotitulares.length, terminos: f.terminos, trad: f.trad, colores: f.colores }, lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))], sol: solMarca({ f, rep: R.datos(f.rep), tipoSigno }) }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
     clearDraft(dk); nav('/carrito') }
   const irPaso = (x) => { const nom = steps.map((s) => s.name); const i = x === 'siguiente' ? Math.min(step + 1, nom.length - 1) : x === 'atras' ? Math.max(step - 1, 0) : nom.indexOf(x); if (i < 0) return `No existe el paso "${x}". Pasos: ${nom.join(', ')}.`; setStep(i) }
   const claseAg = ({ numero, opciones, descripcion_personalizada: dp }) => { const k = NIZA[(numero | 0) - 1]; if (!k) return `La clase ${numero} no existe (son 1 a 45).`

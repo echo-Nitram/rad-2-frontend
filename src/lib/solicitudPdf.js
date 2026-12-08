@@ -31,9 +31,9 @@ export async function armarPdf(x, { quien = (s) => s } = {}) {
   const imagen = async (src, leyenda, maxH = 190) => { if (!src) return; const bytes = await aPngBytes(src); if (!bytes) return; const im = await pdf.embedPng(bytes); const e = Math.min(CW / im.width, maxH / im.height, 1.6); const w = im.width * e; const h = im.height * e; falta(h + 30); pg.drawRectangle({ x: M, y: y - h - 12, width: w + 12, height: h + 12, borderColor: LINEA, borderWidth: 1 }); pg.drawImage(im, { x: M + 6, y: y - h - 6, width: w, height: h }); y -= h + 18; if (leyenda) texto(leyenda, { size: 8, color: GRIS }); y -= 2 }
 
   nueva(); texto(sol.doc, { font: fb, size: 20, gap: 5 }); if (sol.sub) texto(sol.sub, { size: 13, color: GRIS, gap: 6 })
-  texto([`Expediente ${x.n}`, x.f ? `Presentado el ${fechaES(x.f)}` : '', x.e ? `Estado: ${x.e}` : ''].filter(Boolean).join('   ·   '), { size: 9.5, color: GRIS, gap: 4 })
+  texto([`Expediente ${x.n}`, x.f ? `Presentado el ${fechaES(x.f)}` : ''].filter(Boolean).join('   ·   '), { size: 9.5, color: GRIS, gap: 4 })
   if (sol.legacy) texto('Solicitud presentada antes de guardar el formulario completo: se muestran solo los datos disponibles.', { size: 8.5, color: GRIS })
-  if (sol.logo?.img) { h2('Signo solicitado'); await imagen(sol.logo.img, sol.logo.name) }
+  if (sol.logo?.img) { h2('Signo solicitado'); await imagen(sol.logo.img) }
   for (const s of sol.secciones) { h2(s.t)
     if (s.filas) kv(s.filas.map(([k, v]) => [k, quien(v)]))
     if (s.personas) s.personas.forEach((p, i) => { if (p.t && s.personas.length > 1) { falta(30); texto(p.t, { font: fb, size: 10, color: AZUL, gap: 4 }) } kv(p.filas.map(([k, v]) => [k, quien(v)])); if (i < s.personas.length - 1) y -= 6 })
