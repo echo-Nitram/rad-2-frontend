@@ -1,3 +1,4 @@
+import { claveDe } from '../lib/clave.js'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
@@ -17,6 +18,6 @@ export default function Inicio() {
     <Link to="/nuevo" className="btn">{t('+ Nueva presentación')}</Link>
     <h2>{t('Mis expedientes')}</h2>
     {!exps.length && <div className="card muted">Todavía no hay expedientes en este contexto.</div>}
-    {exps.map((e, i) => <Link key={i} to={'/expediente/' + e.n} className="card row between lcard" style={{ textDecoration: 'none', color: 'inherit' }}>{solDe(e).logo?.img && <img className="thumb" src={solDe(e).logo.img} alt={`Logo de ${e.t}`} />}<div className="grow"><div className="strong big">{e.t}</div><div className="muted">{e.k} · N.º {e.n}</div></div><div className="right stack" style={{ gap: 6, alignItems: 'flex-end' }}><Estado e={e.e} />{e.p && e.p !== '—' && <div className="muted small">Plazo {e.p}</div>}</div></Link>)}
+    {exps.map((e, i) => <Link key={i} to={'/expediente/' + e.n} className="card row between lcard" style={{ textDecoration: 'none', color: 'inherit' }}>{solDe(e).logo?.img && <img className="thumb" src={solDe(e).logo.img} alt={`Logo de ${e.t}`} />}<div className="grow"><div className="strong big">{e.t}</div><div className="muted">{e.k} · N.º {e.n}</div><div className="muted small">{claveDe(e, exps)}</div></div><div className="right stack" style={{ gap: 6, alignItems: 'flex-end' }}><Estado e={e.e} />{e.p && e.p !== '—' && <div className="muted small">Plazo {e.p}</div>}</div></Link>)}
   </div>)
 }

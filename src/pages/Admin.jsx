@@ -1,3 +1,4 @@
+import { claveDe } from '../lib/clave.js'
 import React, { useState } from 'react'
 import { Link, NavLink, Route, Routes, useSearchParams } from 'react-router-dom'
 import Estado from '../components/Estado.jsx'
@@ -54,10 +55,10 @@ function Presentaciones() {
   const { allExps, estudios } = useStore()
   const [spp] = useSearchParams(); const [f, setF] = useState(spp.get('estado') || 'Todos'); const [q, setQ] = useState(''); const [sel, setSel] = useState(null)
   const estados = [...new Set(allExps.map((x) => x.e))]
-  const list = allExps.filter((x) => (f === 'Todos' || x.e === f) && (!q || `${x.n} ${x.t} ${x.k} ${dueno(x.ctx, estudios)}`.toLowerCase().includes(q.toLowerCase())))
+  const list = allExps.filter((x) => (f === 'Todos' || x.e === f) && (!q || `${x.n} ${claveDe(x, allExps)} ${x.t} ${x.k} ${dueno(x.ctx, estudios)}`.toLowerCase().includes(q.toLowerCase())))
   if (sel) { const x = allExps.find((y) => y.n === sel)
     return (<div className="stack"><button className="lnk btnlink" onClick={() => setSel(null)}>← Volver al listado</button>
-      <section className="card stack"><h1>{x.n} · {x.t}</h1><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div>
+      <section className="card stack"><h1>{x.n} · {x.t}</h1><div className="muted">{claveDe(x, allExps)} · {x.k} · {dueno(x.ctx, estudios)}</div>
         <div className="row between"><span className="muted">Estado (lo informa IPAS)</span><Estado e={x.e} /></div>
         <div className="row between"><span className="muted">Pago</span><b>{x.pago}</b></div>
         {x.personas?.length > 0 && <div className="row between"><span className="muted">Personas registradas</span><b>{x.personas.length}</b></div>}
@@ -65,7 +66,7 @@ function Presentaciones() {
   return (<div className="stack"><div className="pagehead"><h1>Presentaciones</h1><p className="muted">Solo consulta: el estado y el examen salen de IPAS.</p></div>
     <input aria-label="Buscar presentación" placeholder="Buscar por número, nombre, tipo o titular" value={q} onChange={(e) => setQ(e.target.value)} />
     <div className="row wrap" role="group" aria-label="Filtrar por estado">{['Todos', ...estados].map((s) => <button key={s} aria-pressed={f === s} className={'chip sm2 ' + (f === s ? 'sel' : '')} onClick={() => setF(s)}>{s}{s !== 'Todos' ? ` · ${allExps.filter((x) => x.e === s).length}` : ` · ${allExps.length}`}</button>)}</div><div className="muted small" role="status">{list.length} presentación(es)</div>
-    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => setSel(x.n)}><div><b>{x.n} · {x.t}</b><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div></div><Estado e={x.e} /></button>)}
+    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => setSel(x.n)}><div><b>{x.n} · {x.t}</b><div className="muted">{claveDe(x, allExps)} · {x.k} · {dueno(x.ctx, estudios)}</div></div><Estado e={x.e} /></button>)}
     {!list.length && <div className="card muted">No hay presentaciones con ese filtro.</div>}</div>)
 }
 

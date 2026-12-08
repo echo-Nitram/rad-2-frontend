@@ -6,6 +6,7 @@ import { descargarPdf } from '../lib/solicitudPdf.js'
 import Estado from '../components/Estado.jsx'
 import { useStore } from '../lib/store.jsx'
 import { pesos, fmt } from '../data/tasas.js'
+import { claveDe } from '../lib/clave.js'
 import { fechaDe, diasHasta, fmtFecha, expDeAviso, cuandoTxt } from '../lib/fechas.js'
 const F = ({ k, v }) => (v === undefined || v === null || v === '' ? null : <div className="row between"><span className="muted">{k}</span><b className="right">{v}</b></div>)
 export default function Expediente() {
@@ -18,10 +19,10 @@ export default function Expediente() {
   const L = x.lineas || []; const total = L.reduce((a, l) => a + pesos(l.ui), 0); const d = x.datos || {}
   const hist = x.hist?.length ? x.hist : [{ x: 'Presentado' }, ...(x.pago === 'Acreditado' ? [{ x: 'Pago acreditado' }] : []), ...(x.e && x.e !== 'Presentado' ? [{ x: 'Estado: ' + x.e }] : [])]; const pers = (x.personas || []).reduce((m, p) => { m[p.rol] = (m[p.rol] || 0) + 1; return m }, {})
   return (<div className="narrow stack"><Link to="/inicio" className="lnk">← Volver a mis expedientes</Link>
-    <div className="row between wrap"><h1 style={{ margin: 0 }}>{x.n} · {x.t}</h1><Estado e={x.e} /></div>
+    <div className="row between wrap"><div><h1 style={{ margin: 0 }}>{x.n} · {x.t}</h1><div className="muted" title="Clave del trámite en IPAS">{claveDe(x, allExps)}</div></div><Estado e={x.e} /></div>
     <section className="card stack"><h2>Estado del trámite</h2>
-      <F k="Tipo" v={x.k} /><F k="Presentado el" v={x.f ? fmtFecha(x.f) : ''} /><F k="Pago" v={x.pago} /><F k="Plazo vigente" v={x.p && x.p !== '—' ? x.p : ''} />
-      {x.ref && <div className="row between"><span className="muted">Sobre el expediente</span><Link to={'/expediente/' + x.ref} className="lnk">{x.ref}</Link></div>}</section>
+      <F k="Tipo" v={x.k} />{x.k === 'Escrito' && <F k="Código del escrito" v={x.datos?.codigo} />}<F k="Presentado el" v={x.f ? fmtFecha(x.f) : ''} /><F k="Pago" v={x.pago} /><F k="Plazo vigente" v={x.p && x.p !== '—' ? x.p : ''} />
+      {x.ref && <div className="row between"><span className="muted">Sobre el expediente</span><Link to={'/expediente/' + x.ref} className="lnk">{x.ref} · {claveDe(allExps.find((y) => y.n === x.ref) || { n: x.ref, k: '' }, allExps)}</Link></div>}</section>
     {x.ref ? null : <><div className="card row between wrap pdfbar"><div><b>Solicitud completa en PDF</b><div className="muted small">Un solo archivo con todos los datos de la solicitud{(sol.adjuntos || []).some((a) => a.unir) ? ' y los documentos adjuntos' : ''}.</div></div>
       <button className="btn" style={{ width: 'auto' }} disabled={pdfBusy} onClick={bajar}>{pdfBusy ? 'Generando…' : 'Descargar PDF'}</button></div>{pdfErr && <div className="warn card small" role="alert">{pdfErr}</div>}
       <SolicitudVista sol={sol} /></>}
@@ -31,6 +32,6 @@ export default function Expediente() {
     <section className="card stack"><h2>Notificaciones y plazos</h2>{av.length ? av.map((a) => { const f = fechaDe(a.plazo); const dias = f ? diasHasta(f) : null
       return (<div key={a.id} className="row between wrap"><div><b>{a.tag}</b><div className="muted small">{a.estado === 'Notificada' ? 'Abierta' : 'Sin abrir'}{f ? ` · plazo ${f.toLocaleDateString('es-UY')} (${cuandoTxt(dias)})` : ''}</div></div>
         <div className="row">{f && <Link to={'/plazo/' + a.id} className="lnk">Ver plazo</Link>}<Link to={'/avisos?a=' + a.id} className="lnk">Abrir aviso</Link></div></div>) }) : <div className="muted">No hay notificaciones para este expediente.</div>}</section>
-    {esc.length > 0 && <section className="card stack"><h2>Escritos presentados</h2>{esc.map((y) => <Link key={y.n} to={'/expediente/' + y.n} className="row between lnk"><span>{y.n} · {y.t}</span><span className="muted">{y.e}</span></Link>)}</section>}
+    {esc.length > 0 && <section className="card stack"><h2>Escritos presentados</h2>{esc.map((y) => <Link key={y.n} to={'/expediente/' + y.n} className="row between lnk"><span>{claveDe(y, allExps)} · {y.t}</span><span className="muted">{y.e}</span></Link>)}</section>}
     <Link to={'/escrito?exp=' + x.n} className="btn2">Presentar un escrito</Link></div>)
 }
