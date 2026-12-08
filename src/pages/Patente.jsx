@@ -1,6 +1,6 @@
 import { solPatente } from '../lib/solicitud.js'
 import { guardar } from '../lib/archivos.js'
-import PoderCampos, { poderError, buscarPoder } from '../components/PoderCampos.jsx'
+import { buscarPoder } from '../components/PoderCampos.jsx'
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
@@ -40,7 +40,7 @@ export default function Patente() {
       <button className="btn2" onClick={() => setSols([...sols, { n: '', doc: '', tipo: 'fisica', g: '', nac: '', dom: '', loc: '', estado: '', cp: '', pais: '', tel: '', email: '' }])}>+ Agregar cosolicitante</button>
       <Field label="Domicilio constituido en Uruguay (obligatorio para notificaciones)" value={domUy} onChange={setDomUy} />
       <Representante value={rep} onChange={setRep} titularEsYo={titularEsYo} />
-      {poderNecesario && <>{(() => { const g = buscarPoder(de.poderes, sols[0].doc, sols[0].n); return g && !poder?.fecha ? <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{g.titular}</b> ({g.archivo?.name}).</div><button className="btn2" onClick={() => setPoder({ fecha: g.fecha, firmaOk: g.firmaOk, archivo: g.archivo })}>Usar ese poder</button></div> : null })()}<PoderCampos value={poder} onChange={setPoder} /></>}
+      {poderNecesario && <>{(() => { const g = buscarPoder(de.poderes, sols[0].doc, sols[0].n); return g && !poder?.archivo ? <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{g.titular}</b> ({g.archivo?.name}).</div><button className="btn2" onClick={() => setPoder({ archivo: g.archivo })}>Usar ese poder</button></div> : null })()}<FileField label="Carta poder o autorización firmada por el solicitante (PDF)" acepta="pdf" value={poder?.archivo} onPick={(m) => setPoder({ archivo: m })} /></>}
       <label className="lbl row"><input type="checkbox" checked={cesion} onChange={(e) => setCesion(e.target.checked)} /> El solicitante no es el inventor: corresponde cesión de derechos</label>
       {cesion && <div className="muted small">Vas a poder adjuntar la cesión dentro del PDF único, o presentarla luego como escrito.</div>}</> },
     { name: 'Prioridad y relación', title: 'Prioridad y solicitudes relacionadas', check: () => eP(2), body: <>
@@ -82,7 +82,7 @@ export default function Patente() {
     [1, (!invs.every((v) => v.g) || !sols.every((v) => generoOk({ tipoPersona: v.tipo, genero: v.g }))) ? ('Falta el género de algún inventor o solicitante persona física. Podés elegir "Prefiero no decir".') : ''],
     [1, (!domUy.trim()) ? ('Falta el domicilio constituido en Uruguay.') : ''],
     [1, R.error(rep, { titularEsYo })],
-    [1, (poderNecesario && poderError(poder)) ? poderError(poder) : ''],
+    [1, (poderNecesario && !poder?.archivo) ? 'Falta la carta poder o autorización firmada por el solicitante, en PDF.' : ''],
     [2, (prio.usa && (!prio.pais || !prio.num || !prio.fecha)) ? ('Completá país, número y fecha de la prioridad.') : ''],
     [2, (prioFuera) ? (prioFuera) : ''],
     [2, (rel.modo !== 'ninguna' && (!rel.num || !rel.fecha)) ? ('Completá número y fecha de la solicitud original.') : ''],

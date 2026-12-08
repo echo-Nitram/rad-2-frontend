@@ -40,7 +40,7 @@ export function solPatente({ tipo, titulo, resumen, invs, sols, domUy, rep, pode
     ...(prio?.usa ? [{ t: 'Prioridades', cols: ['Fecha', 'País u oficina', 'Número', 'Código DAS'], rows: [[fechaES(prio.fecha), prio.pais, prio.num, prio.das || '—']] }] : []),
     ...(rel && rel.modo !== 'ninguna' ? [{ t: 'Relación con otra solicitud', filas: filas([['Tipo', relTxt[rel.modo]], ['Número', rel.num], ['Fecha', fechaES(rel.fecha)], ['Fecha de prioridad más antigua', fechaES(rel.prio)]]) }] : []),
     ...(sec?.usa && sec.f ? [{ t: 'Listado de secuencias (ST.26)', filas: filas([['Archivo XML', sec.f.name], ['Secuencias', sec.r?.info?.n || '']]) }] : []),
-  ], adjuntos: lista([adj('Documento de la solicitud', dPdf), sec?.usa && sec.f ? adj('Listado de secuencias ST.26', { id: sec.id, name: sec.f.name, size: sec.f.size, type: 'text/xml' }, false) : null]), ...extra } }
+  ], adjuntos: lista([adj('Carta poder o autorización', poder?.archivo), adj('Documento de la solicitud', dPdf), sec?.usa && sec.f ? adj('Listado de secuencias ST.26', { id: sec.id, name: sec.f.name, size: sec.f.size, type: 'text/xml' }, false) : null]), ...extra } }
 
 export function solSoftware({ titulo, ver, res, autores, tit, titTipo, titG, aP, aA, entrega }) {
   return { doc: 'Solicitud de Registro de Software', sub: 'Programa de ordenador', secciones: [

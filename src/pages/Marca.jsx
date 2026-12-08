@@ -1,5 +1,5 @@
 import { solMarca } from '../lib/solicitud.js'
-import PoderCampos, { poderError, buscarPoder } from '../components/PoderCampos.jsx'
+import { buscarPoder } from '../components/PoderCampos.jsx'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
@@ -37,7 +37,7 @@ export default function Marca() {
   const eTit = () => (!f.titular.trim() || !f.doc.trim() ? 'Falta el nombre o el documento del titular.' : ![f, ...f.cotitulares].every(generoOk) ? 'Falta el género de alguna persona física. Podés elegir "Prefiero no decir".' : f.cotitulares.some((c) => !c.titular || !c.doc) ? 'Completá el nombre y el documento de cada titular adicional.' : '')
   const eMarca = () => (f.mixta && !f.logo ? 'Falta el logo de la marca.' : !f.mixta && !f.nombre.trim() ? 'Falta la denominación de la marca.' : f.mixta && !String(f.colores).trim() ? 'Indicá los colores del logo, o 0 si es blanco y negro o gris.' : '')
   const eCl = () => (!f.clases.length ? 'Elegí al menos una clase.' : f.clases.some(vacia) ? 'Alguna clase no tiene descripción: elegí un producto o servicio, o escribí uno.' : '')
-  const eRep = () => (R.error(f.rep, { titularEsYo }) ? R.error(f.rep, { titularEsYo }) : !f.domUy.trim() ? 'Falta el domicilio constituido en Uruguay.' : otroTitular && poderError(f.poder) ? poderError(f.poder) : otroTitular && !f.cartaPoder ? 'Falta la carta poder o autorización firmada por el titular, en PDF.' : '')
+  const eRep = () => (R.error(f.rep, { titularEsYo }) ? R.error(f.rep, { titularEsYo }) : !f.domUy.trim() ? 'Falta el domicilio constituido en Uruguay.' : otroTitular && !f.cartaPoder ? 'Falta la carta poder o autorización firmada por el titular, en PDF.' : '')
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', check: eTit, body: <>
       <button className="btn" onClick={() => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais, tipoPersona: 'fisica', genero: perfil.genero || x.genero, nac: perfil.nac || x.nac, loc: perfil.loc || x.loc, depto: perfil.estado || x.depto, cp: perfil.cp || x.cp }))}>El titular soy yo ({yo.nombre})</button>
@@ -64,7 +64,7 @@ export default function Marca() {
       <Representante value={f.rep} onChange={set('rep')} titularEsYo={titularEsYo} />
       <Field label="Domicilio constituido en Uruguay (obligatorio)" value={f.domUy} onChange={set('domUy')} ph="Calle, número, departamento" />
       {(otroTitular) && <FileField label="Carta poder o autorización firmada por el titular (PDF)" acepta="pdf" value={f.cartaPoder} onPick={set('cartaPoder')} />}
-      {otroTitular && pGuardado && !f.cartaPoder && <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{pGuardado.titular}</b> ({pGuardado.archivo?.name}).</div><button className="btn2" onClick={() => setF((x) => ({ ...x, cartaPoder: pGuardado.archivo, poder: { fecha: pGuardado.fecha, firmaOk: pGuardado.firmaOk } }))}>Usar ese poder</button></div>}{otroTitular && <PoderCampos value={f.poder} onChange={set('poder')} />}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
+      {otroTitular && pGuardado && !f.cartaPoder && <div className="card soft stack"><div className="small">El estudio ya tiene un poder vigente de <b>{pGuardado.titular}</b> ({pGuardado.archivo?.name}).</div><button className="btn2" onClick={() => setF((x) => ({ ...x, cartaPoder: pGuardado.archivo, poder: { fecha: pGuardado.fecha, firmaOk: pGuardado.firmaOk } }))}>Usar ese poder</button></div>}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
       {[['Titular', f.titular || '—'], ['Marca', nom], ['Tipo', tipoSigno], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.rep.modo === 'titular' ? 'El titular, por sí mismo' : (R.datos(f.rep)?.nombre || '—') + (R.datos(f.rep)?.cod ? ' · agente Nº ' + R.datos(f.rep).cod : ' · sin número de agente')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
