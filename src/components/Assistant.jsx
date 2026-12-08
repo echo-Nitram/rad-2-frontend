@@ -26,7 +26,7 @@ const corto = (d) => (/^Circular \d+\/\d+/.exec(d) || [])[0] || (/signos distint
 export default function Assistant() {
   const { pathname } = useLocation(); const nav = useNavigate(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
   const st = useStore(); const P = pantalla(pathname)
-  const info = { ruta: pathname, paso: reg.paso, ctxNombre: st.ctxEstudio?.nombre || 'Personal', esEstudio: st.ctx !== 'personal', carrito: st.cart.length, avisos: st.avisos.filter((a) => a.estado === 'Sin abrir').length, puedeNotificarse: st.perm('notificarse') }
+  const info = { ruta: pathname, ayuda: P.ayuda, paso: reg.paso, ctxNombre: st.ctxEstudio?.nombre || 'Personal', esEstudio: st.ctx !== 'personal', carrito: st.cart.length, avisos: st.avisos.filter((a) => a.estado === 'Sin abrir').length, puedeNotificarse: st.perm('notificarse') }
   const [open, setOpenS] = useState(() => { try { return sessionStorage.getItem('asist_open') === '1' } catch { return false } }); const setOpen = (v) => { setOpenS(v); try { sessionStorage.setItem('asist_open', v ? '1' : '0') } catch {} }
   const ult = useRef('')
   const [on, setOn] = useState(true)
@@ -81,8 +81,8 @@ export default function Assistant() {
             {busy && <div className="msg a typing" aria-label="El asistente está escribiendo"><i /><i /><i /></div>}
             <div ref={fin} />
           </div>
-          {!!actions.length && <div className="alab">Hacelo por mí</div>}
-          {!!actions.length && <div className="astrip">{actions.map((a) => <button key={a.label} className="btn2 sm" onClick={() => run(a)}>⚡ {a.label}</button>)}</div>}
+          {(!!actions.length || (wiz && reg.paso)) && <div className="alab">Hacelo por mí</div>}
+          {(!!actions.length || (wiz && reg.paso)) && <div className="astrip">{actions.map((a) => <button key={a.label} className="btn2 sm" onClick={() => run(a)}>⚡ {a.label}</button>)}{wiz && reg.paso && <button className="btn2 sm" disabled={busy} onClick={() => say(`Ayudame a completar el paso "${reg.paso}"`)}>⚡ Completar «{reg.paso}»</button>}</div>}
           {!!adj.length && <div className="astrip">{adj.map((a) => <span key={a.id} className="chip sm2">📎 {a.name} <button className="btnlink" aria-label={`Quitar ${a.name}`} onClick={() => quitar(a.id)}>✕</button></span>)}</div>}{(leyendo || errAdj) && <div className="soft small apad">{leyendo ? 'Leyendo archivos…' : errAdj}</div>}
           <form className="aform" onSubmit={(e) => { e.preventDefault(); say(inp) }}><label className="ib" style={{ cursor: 'pointer' }} title="Adjuntar archivos" aria-label="Adjuntar archivos">📎<input type="file" multiple hidden onChange={subir} /></label><input aria-label="Mensaje al asistente" value={inp} onChange={(e) => setInp(e.target.value)} placeholder="Escribí tu consulta" /><button className="btn" disabled={busy}>Enviar</button></form>
           <div className="afoot muted small">Ayuda para completar. Revisá todo antes de pagar. No anticipa si la marca será concedida. <button className="btnlink" onClick={() => setOn(false)}>Desactivar</button></div>

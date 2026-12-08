@@ -8,7 +8,7 @@ const esperar = async (p) => { for (let i = 0; i < 30; i++) { if (getAgente()?.p
 const corta = (v) => { const s = typeof v === 'object' ? JSON.stringify(v) : String(v); return s.length > 40 ? s.slice(0, 37) + '…' : s }
 // Resumen del estado de la pantalla para mandarlo al modelo.
 export function snapshot() { const g = getAgente(); if (!g) return null
-  return { pantalla: g.pantalla, paso: g.paso, pasos: g.pasos, campos: Object.entries(g.campos || {}).map(([k, c]) => ({ k, d: c.d, valores: c.valores, v: c.v === '' || c.v == null ? '' : typeof c.v === 'object' ? JSON.stringify(c.v).slice(0, 200) : String(c.v).slice(0, 200) })), archivos: Object.entries(g.archivos || {}).map(([k, c]) => ({ k, d: c.d, acepta: c.acepta || 'cualquiera', actual: c.v?.name || '' })), extra: g.extra || undefined } }
+  return { pantalla: g.pantalla, paso: g.paso, pasos: g.pasos, faltan: g.faltan, campos: Object.entries(g.campos || {}).map(([k, c]) => ({ k, d: c.d, valores: c.valores, v: c.v === '' || c.v == null ? '' : typeof c.v === 'object' ? JSON.stringify(c.v).slice(0, 200) : String(c.v).slice(0, 200) })), archivos: Object.entries(g.archivos || {}).map(([k, c]) => ({ k, d: c.d, acepta: c.acepta || 'cualquiera', actual: c.v?.name || '' })), extra: g.extra || undefined } }
 // Ejecuta las acciones que pidió el modelo. Nunca paga ni presenta: eso lo hace siempre la persona.
 export async function ejecutar(acciones, nav) {
   const out = []
