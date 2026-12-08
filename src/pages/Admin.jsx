@@ -35,7 +35,7 @@ function GeneroResumen() {
       <div className="muted small">Solo cuenta lo presentado desde esta maqueta, en este navegador.</div></>}</div>)
 }
 function Panel() {
-  const { allExps, allAvisos, estudios, quien } = useStore()
+  const { allExps, allAvisos, estudios } = useStore()
   const c = (e) => allExps.filter((x) => x.e === e).length
   return (<div className="stack"><h1>Panel de funcionarios</h1>
     <div className="row wrap">{[...[...new Set(allExps.map((x) => x.e))].map((e) => [e, c(e)]), ['Avisos sin abrir', allAvisos.filter((a) => a.estado === 'Sin abrir').length], ['Estudios por aprobar', estudios.filter((e) => e.estado === 'Pendiente').length]].map(([a, b]) => <div key={a} className="card grow"><div className="muted">{a}</div><div className="huge">{b}</div></div>)}</div>
@@ -64,7 +64,7 @@ function Presentaciones() {
 
 // Solo para probar la maqueta: en el sistema real IPAS le avisa a RAD cada cambio de estado y cada notificación.
 function Simulador() {
-  const { allExps, setAllExps, allAvisos, setAvisos, estudios, log } = useStore()
+  const { allExps, setAllExps, allAvisos, setAvisos, estudios, log , quien } = useStore()
   const [exp, setExp] = useState(''); const [estado, setEstado] = useState(ESTADOS[1]); const [tipo, setTipo] = useState('Vista de forma'); const [pres, setPres] = useState(false); const [msg, setMsg] = useState('')
   const x = allExps.find((y) => y.n === exp)
   const cambiar = () => { if (!x) { setMsg('Elegí un expediente.'); return } if (estado === x.e) { setMsg('El expediente ya está en ese estado.'); return }

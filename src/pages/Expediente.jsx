@@ -1,5 +1,6 @@
 import React from 'react'
 import { Link, useParams } from 'react-router-dom'
+import Estado from '../components/Estado.jsx'
 import { useStore } from '../lib/store.jsx'
 import { pesos, fmt } from '../data/tasas.js'
 import { fechaDe, diasHasta, fmtFecha, expDeAviso, cuandoTxt } from '../lib/fechas.js'
@@ -13,7 +14,7 @@ export default function Expediente() {
   const L = x.lineas || []; const total = L.reduce((a, l) => a + pesos(l.ui), 0); const d = x.datos || {}
   const hist = x.hist?.length ? x.hist : [{ x: 'Presentado' }, ...(x.pago === 'Acreditado' ? [{ x: 'Pago acreditado' }] : []), ...(x.e && x.e !== 'Presentado' ? [{ x: 'Estado: ' + x.e }] : [])]; const pers = (x.personas || []).reduce((m, p) => { m[p.rol] = (m[p.rol] || 0) + 1; return m }, {})
   return (<div className="narrow stack"><Link to="/inicio" className="lnk">← Volver a mis expedientes</Link>
-    <div className="row between wrap"><h1 style={{ margin: 0 }}>{x.n} · {x.t}</h1><span className="chip selsoft" style={{ width: 'auto' }}>{x.e}</span></div>
+    <div className="row between wrap"><h1 style={{ margin: 0 }}>{x.n} · {x.t}</h1><Estado e={x.e} /></div>
     <section className="card stack"><h2>Datos</h2>
       <F k="Tipo" v={x.k} /><F k="Presentado el" v={x.f ? fmtFecha(x.f) : ''} /><F k="Pago" v={x.pago} /><F k="Plazo vigente" v={x.p && x.p !== '—' ? x.p : ''} />
       {x.ref && <div className="row between"><span className="muted">Sobre el expediente</span><Link to={'/expediente/' + x.ref} className="lnk">{x.ref}</Link></div>}
