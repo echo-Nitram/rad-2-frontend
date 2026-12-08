@@ -136,3 +136,22 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font
 .tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .par{margin:0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .pdfbar{background:var(--brand-50);border-color:#cfe0f5;gap:12px}
+
+/* Administración: navegación lateral, panel y estado de sistemas */
+.pagehead h1{margin:0}.pagehead p{margin:4px 0 0;max-width:68ch}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.adm-kpi{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);text-decoration:none;box-shadow:var(--sh);transition:border-color .15s,transform .15s}.adm-kpi:hover{border-color:var(--brand);transform:translateY(-1px)}
+.adm-kpi.warn{border-left:5px solid #b26a00;background:#fffaf1}.adm-num{font-size:30px;font-weight:700;line-height:1.1}.adm-go{margin-top:4px;font-size:13px;font-weight:600;color:var(--brand)}
+.ok-card{border-left:5px solid #1b7a3a;background:#f3faf5}
+.adm-det summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.adm-det2{border-top:1px solid var(--line);padding-top:8px}.adm-det2 summary{cursor:pointer;font-weight:600;color:var(--brand);min-height:36px;display:flex;align-items:center}.adm-det2 .lbl{margin-top:8px}
+.adm-est{font-weight:700;white-space:nowrap}.adm-sis{gap:10px}
+.adm-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:8px;border-radius:10px;background:#b3261e;color:#fff;font-size:12px;font-weight:700}
+.adm-grp{display:none}
+@media(min-width:1000px){
+.adm-shell{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
+.adm-nav.tabs{position:sticky;top:0;flex-direction:column;overflow:visible;background:transparent;border-bottom:0;padding:20px 12px 20px 20px;gap:2px;-webkit-mask-image:none;mask-image:none}
+.adm-nav .adm-grp{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:16px 12px 6px}.adm-nav .adm-grp:first-child{padding-top:0}
+.adm-nav.tabs a{min-height:42px;border-radius:10px;border-bottom:0;margin-bottom:0;padding:0 12px;justify-content:space-between}
+.adm-nav.tabs a.on{background:var(--brand-50);color:var(--brand)}
+.adm-main.page{max-width:none;margin:0;padding:24px 28px 40px 12px;width:100%}}
+@media(max-width:699px){.adm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.adm-kpi{padding:12px}.adm-num{font-size:26px}.top.adm .brand{font-size:15px}}

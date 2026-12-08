@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useSearchParams } from 'react-router-dom'
+import Estado from '../components/Estado.jsx'
 import { useStore, useLocal, dig } from '../lib/store.jsx'
 import Conocimiento from './Conocimiento.jsx'
 import { TASAS, UI_VALOR, UI_FECHA, fmt, fmtUI, SERVICIOS } from '../data/tasas.js'
@@ -8,7 +9,7 @@ import { TARIFARIO } from '../data/tarifario.js'
 const ROLES = ['Administrador', 'Editor del asistente']
 // Los examinadores trabajan en IPAS, no en RAD: no tienen rol acá.
 const EX = ['Administrador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
-const SECC = [['', 'Panel', null], ['presentaciones', 'Presentaciones', EX], ['simulador', 'Simulador de IPAS', EX], ['tasas', 'Tasas y U.I.', AD], ['niza', 'Niza', ED], ['conocimiento', 'Asistente', ED], ['enlaces', 'Enlaces', ED], ['agentes', 'Agentes', AD], ['usuarios', 'Estudios y usuarios', AD], ['sistemas', 'Estado de sistemas', ED], ['auditoria', 'Auditoría', AD]]
+const SECC = [['', 'Panel', null, 'Operación'], ['presentaciones', 'Presentaciones', EX, 'Operación'], ['sistemas', 'Estado de sistemas', ED, 'Operación'], ['simulador', 'Simulador de IPAS', EX, 'Operación'], ['tasas', 'Tasas y U.I.', AD, 'Contenido'], ['niza', 'Niza', ED, 'Contenido'], ['conocimiento', 'Asistente', ED, 'Contenido'], ['enlaces', 'Enlaces', ED, 'Contenido'], ['agentes', 'Agentes', AD, 'Personas'], ['usuarios', 'Estudios y usuarios', AD, 'Personas'], ['auditoria', 'Auditoría', AD, 'Control']]
 const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado', 'Concedida']
 const FUNC0 = [{ doc: '3.111.222-3', nombre: 'Ana Torres', rol: 'Administrador', estado: 'Activo' }, { doc: '3.222.333-4', nombre: 'Luis Vega', rol: 'Editor del asistente', estado: 'Activo' }]
 const DOC_OK = (v) => /^\d{1,2}(\.?\d{3}){2}-?\d$/.test(v.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
@@ -29,36 +30,42 @@ function SistemasResumen() {
 function GeneroResumen() {
   const { allExps } = useStore(); const P = allExps.flatMap((e) => e.personas || []); const roles = [...new Set(P.map((p) => p.rol))]
   const N = { F: 'Femenino', M: 'Masculino', X: 'No binario u otro', NR: 'Prefiere no decir', NA: 'Persona jurídica' }
-  return (<div className="card stack"><b>Género de las personas en las solicitudes</b>
+  return (<div className="stack" style={{ marginTop: 10 }}>
     {!P.length ? <div className="muted small">Todavía no hay solicitudes con este dato. Se registra por cada titular, inventor y autor al presentar.</div> : <>
       {roles.map((r) => { const L = P.filter((p) => p.rol === r); return <div key={r}><div className="small"><b>{r[0].toUpperCase() + r.slice(1)}</b> · {L.length}</div><div className="row wrap">{Object.keys(N).filter((g) => L.some((p) => p.genero === g)).map((g) => <span key={g} className="chip sm2">{N[g]}: {L.filter((p) => p.genero === g).length} ({Math.round((100 * L.filter((p) => p.genero === g).length) / L.length)} %)</span>)}</div></div> })}
       <div className="muted small">Solo cuenta lo presentado desde esta maqueta, en este navegador.</div></>}</div>)
 }
 function Panel() {
-  const { allExps, allAvisos, estudios } = useStore()
-  const c = (e) => allExps.filter((x) => x.e === e).length
-  return (<div className="stack"><h1>Panel de funcionarios</h1>
-    <div className="row wrap">{[...[...new Set(allExps.map((x) => x.e))].map((e) => [e, c(e)]), ['Avisos sin abrir', allAvisos.filter((a) => a.estado === 'Sin abrir').length], ['Estudios por aprobar', estudios.filter((e) => e.estado === 'Pendiente').length]].map(([a, b]) => <div key={a} className="card grow"><div className="muted">{a}</div><div className="huge">{b}</div></div>)}</div>
-    <SistemasResumen /><GeneroResumen />
-    <div className="card"><b>U.I. vigente</b><div className="muted">{String(UI_VALOR).replace('.', ',')} al {UI_FECHA}. Todas las tasas se recalculan con este valor.</div></div></div>)
+  const { allExps, allAvisos, estudios, sistemas } = useStore()
+  const sinAbrir = allAvisos.filter((a) => a.estado === 'Sin abrir').length, porAprobar = estudios.filter((e) => e.estado === 'Pendiente').length, mal = sistemas.filter((x) => x.estado !== 'Operativo')
+  const estados = [...new Set(allExps.map((x) => x.e))].map((e) => [e, allExps.filter((x) => x.e === e).length])
+  const atencion = [[porAprobar, 'Estudios por aprobar', '/admin/usuarios'], [mal.length, 'Sistemas con problemas', '/admin/sistemas'], [sinAbrir, 'Avisos sin abrir por los usuarios', '/admin/presentaciones']].filter(([n]) => n > 0)
+  return (<div className="stack"><div className="pagehead"><h1>Panel de funcionarios</h1><p className="muted">Resumen de lo que pasa en RAD.</p></div>
+    <section className="stack" aria-labelledby="h-at"><h2 id="h-at">Requiere atención</h2>
+      {atencion.length ? <div className="adm-grid">{atencion.map(([n, t, to]) => <Link key={t} to={to} className="adm-kpi warn"><span className="adm-num">{n}</span><span>{t}</span><span className="adm-go" aria-hidden="true">Ver →</span></Link>)}</div> : <div className="card ok-card">✓ Nada pendiente: sistemas operativos, sin estudios por aprobar.</div>}</section>
+    <section className="stack" aria-labelledby="h-pr"><div className="row between wrap"><h2 id="h-pr">Presentaciones por estado</h2><Link to="/admin/presentaciones" className="lnk">Ver todas ({allExps.length})</Link></div>
+      {estados.length ? <div className="adm-grid">{estados.map(([e, n]) => <Link key={e} to={'/admin/presentaciones?estado=' + encodeURIComponent(e)} className="adm-kpi"><span className="adm-num">{n}</span><span>{e}</span></Link>)}</div> : <div className="card muted">Todavía no hay presentaciones.</div>}</section>
+    <section className="stack"><h2>Sistemas y valores</h2><SistemasResumen />
+      <div className="card"><b>U.I. vigente</b><div className="muted">{String(UI_VALOR).replace('.', ',')} al {UI_FECHA}. Todas las tasas se recalculan con este valor.</div></div></section>
+    <details className="card adm-det"><summary><b>Género de las personas en las solicitudes</b></summary><GeneroResumen /></details></div>)
 }
 
 function Presentaciones() {
   const { allExps, estudios } = useStore()
-  const [f, setF] = useState('Todos'); const [q, setQ] = useState(''); const [sel, setSel] = useState(null)
+  const [spp] = useSearchParams(); const [f, setF] = useState(spp.get('estado') || 'Todos'); const [q, setQ] = useState(''); const [sel, setSel] = useState(null)
   const estados = [...new Set(allExps.map((x) => x.e))]
   const list = allExps.filter((x) => (f === 'Todos' || x.e === f) && (!q || `${x.n} ${x.t} ${x.k} ${dueno(x.ctx, estudios)}`.toLowerCase().includes(q.toLowerCase())))
   if (sel) { const x = allExps.find((y) => y.n === sel)
     return (<div className="stack"><button className="lnk btnlink" onClick={() => setSel(null)}>← Volver al listado</button>
       <section className="card stack"><h1>{x.n} · {x.t}</h1><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div>
-        <div className="row between"><span className="muted">Estado (lo informa IPAS)</span><b>{x.e}</b></div>
+        <div className="row between"><span className="muted">Estado (lo informa IPAS)</span><Estado e={x.e} /></div>
         <div className="row between"><span className="muted">Pago</span><b>{x.pago}</b></div>
         {x.personas?.length > 0 && <div className="row between"><span className="muted">Personas registradas</span><b>{x.personas.length}</b></div>}
         <div className="soft small">Esta pantalla es solo de consulta. El examen y los cambios de estado se hacen en IPAS, que le avisa a RAD.</div></section></div>) }
-  return (<div className="stack"><h1>Presentaciones</h1><div className="muted">Lo que se presentó por RAD. Solo consulta: el estado y el examen salen de IPAS.</div>
+  return (<div className="stack"><div className="pagehead"><h1>Presentaciones</h1><p className="muted">Solo consulta: el estado y el examen salen de IPAS.</p></div>
     <input aria-label="Buscar presentación" placeholder="Buscar por número, nombre, tipo o titular" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="row wrap">{['Todos', ...estados].map((s) => <button key={s} className={'chip ' + (f === s ? 'sel' : '')} onClick={() => setF(s)}>{s}</button>)}</div>
-    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => setSel(x.n)}><div><b>{x.n} · {x.t}</b><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div></div><div className="muted">{x.e}</div></button>)}
+    <div className="row wrap" role="group" aria-label="Filtrar por estado">{['Todos', ...estados].map((s) => <button key={s} aria-pressed={f === s} className={'chip sm2 ' + (f === s ? 'sel' : '')} onClick={() => setF(s)}>{s}{s !== 'Todos' ? ` · ${allExps.filter((x) => x.e === s).length}` : ` · ${allExps.length}`}</button>)}</div><div className="muted small" role="status">{list.length} presentación(es)</div>
+    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => setSel(x.n)}><div><b>{x.n} · {x.t}</b><div className="muted">{x.k} · {dueno(x.ctx, estudios)}</div></div><Estado e={x.e} /></button>)}
     {!list.length && <div className="card muted">No hay presentaciones con ese filtro.</div>}</div>)
 }
 
@@ -208,14 +215,14 @@ function Sistemas() {
       r = ok ? 'El modelo respondió bien.' : 'El asistente no respondió bien (HTTP ' + x.status + ').'; if (!ok && s.estado === 'Operativo') cambiarSistema(s.id, 'Caído', 'Falló la verificación automática'); if (ok && s.estado !== 'Operativo') cambiarSistema(s.id, 'Operativo', '') } catch { r = 'No se pudo contactar al asistente.'; if (s.estado === 'Operativo') cambiarSistema(s.id, 'Caído', 'Falló la verificación automática') } }
     else r += ' En el sistema real se prueba la conexión a ' + s.n + '.'
     setChk((c) => ({ ...c, [s.id]: r })) }
-  return (<div className="stack"><h1>Estado de sistemas</h1>
-    <div className="muted">Sistemas integrados con RAD. Si uno falla, los funcionarios ven una alerta arriba y, si marcás "Avisar a los usuarios", los clientes ven un aviso. En la maqueta los estados se cambian a mano para probar; en el sistema real se verifican solos cada minuto.</div>
-    {sistemas.map((s) => <section key={s.id} className="card stack" style={{ borderLeft: '5px solid ' + COL[s.estado] }}>
-      <div className="row between wrap"><div><b>{s.n}</b><div className="muted small">Si falla: {s.crit}</div></div><span style={{ color: COL[s.estado], fontWeight: 700 }}>● {s.estado}{s.desde ? ' · ' + hace(s.desde) : ''}</span></div>
-      <div className="row wrap">{['Operativo', 'Degradado', 'Caído'].map((e) => <button key={e} className={'chip sm2 ' + (s.estado === e ? 'sel' : '')} onClick={() => cambiarSistema(s.id, e, txt[s.id])}>{e === 'Operativo' ? 'Marcar operativo' : 'Simular ' + e.toLowerCase()}</button>)}{s.id === 'ia' && <button className="btn2 sm" onClick={() => verificar(s)}>Verificar ahora</button>}</div>{s.id !== 'ia' && <div className="muted small">La verificación automática de {s.n} se conecta en el sistema real; por ahora el estado se cambia a mano.</div>}
-      {chk[s.id] && <div className="soft small">{chk[s.id]}</div>}
-      <label className="lbl">Mensaje o nota del incidente<input value={txt[s.id] ?? s.nota} onChange={(e) => setTxt({ ...txt, [s.id]: e.target.value })} onBlur={() => txt[s.id] !== undefined && txt[s.id] !== s.nota && cambiarSistema(s.id, s.estado, txt[s.id])} placeholder="Ej.: Antel informa una demora, volvemos a las 15:00" /></label>
-      <label className="chk"><input type="checkbox" checked={s.publicar} onChange={(e) => cambiarSistema(s.id, s.estado, undefined, e.target.checked)} /> Avisar a los usuarios cuando este sistema falle</label></section>)}
+  return (<div className="stack"><div className="pagehead"><h1>Estado de sistemas</h1><p className="muted">Si uno falla, los funcionarios ven una alerta arriba y, con "Avisar a los usuarios", los clientes ven un aviso. En la maqueta el estado se cambia a mano; en el sistema real se verifica solo cada minuto.</p></div>
+    {sistemas.map((s) => <section key={s.id} className="card stack adm-sis" style={{ borderLeft: '5px solid ' + COL[s.estado] }}>
+      <div className="row between wrap"><div><b>{s.n}</b><div className="muted small">Si falla: {s.crit}</div></div><span className="adm-est" style={{ color: COL[s.estado] }}>● {s.estado}{s.desde ? ' · ' + hace(s.desde) : ''}</span></div>
+      <div className="row wrap" role="group" aria-label={'Estado de ' + s.n}>{['Operativo', 'Degradado', 'Caído'].map((e) => <button key={e} aria-pressed={s.estado === e} className={'chip sm2 ' + (s.estado === e ? 'sel' : '')} onClick={() => cambiarSistema(s.id, e, txt[s.id])}>{e === 'Operativo' ? 'Operativo' : 'Simular ' + e.toLowerCase()}</button>)}{s.id === 'ia' && <button className="btn2 sm" onClick={() => verificar(s)}>Verificar ahora</button>}</div>
+      {chk[s.id] && <div className="soft small" role="status">{chk[s.id]}</div>}
+      <details className="adm-det2"><summary>Mensaje a los usuarios{s.publicar ? ' · se avisa si falla' : ' · sin aviso'}{s.nota ? ' · con nota' : ''}</summary>
+        <label className="lbl">Nota del incidente<input value={txt[s.id] ?? s.nota} onChange={(e) => setTxt({ ...txt, [s.id]: e.target.value })} onBlur={() => txt[s.id] !== undefined && txt[s.id] !== s.nota && cambiarSistema(s.id, s.estado, txt[s.id])} placeholder="Ej.: Antel informa una demora, volvemos a las 15:00" /></label>
+        <label className="chk"><input type="checkbox" checked={s.publicar} onChange={(e) => cambiarSistema(s.id, s.estado, undefined, e.target.checked)} /> Avisar a los usuarios cuando este sistema falle</label></details></section>)}
     <h2>Historial de incidentes</h2>{!incidentes.length && <div className="card muted">Sin incidentes registrados.</div>}
     {incidentes.map((i, k) => <div key={k} className="card small"><div className="muted">{new Date(i.t).toLocaleString('es-UY')}</div><b>{i.n}</b>: {i.de} → {i.a}{i.nota ? ' · ' + i.nota : ''}</div>)}</div>)
 }
@@ -234,15 +241,15 @@ function Auditoria() {
 const Sin = () => <div className="card warn">Tu rol no tiene acceso a esta sección.</div>
 
 export default function Admin() {
-  const [rol0, setRol] = useLocal('adminRole', null); const { log } = useStore(); const rol = ROLES.includes(rol0) ? rol0 : null
+  const [rol0, setRol] = useLocal('adminRole', null); const { log, estudios, sistemas } = useStore(); const rol = ROLES.includes(rol0) ? rol0 : null; const nav = { usuarios: estudios.filter((e) => e.estado === 'Pendiente').length, sistemas: sistemas.filter((x) => x.estado !== 'Operativo').length }
   const entrar = (r) => { const u = FUNC0.find((x) => x.rol === r); try { localStorage.setItem('adminUser', JSON.stringify({ doc: u.doc, nombre: u.nombre })) } catch {} setRol(r); log('Ingreso al área de administración como ' + r) }
   const salir = () => { log('Salida del área de administración'); try { localStorage.removeItem('adminUser') } catch {} setRol(null) }
   if (!rol) return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span></header><main className="page"><Ingreso onLogin={entrar} /></main></>)
   const ok = SECC.filter(([, , r]) => !r || r.includes(rol)); const G = (k, el) => (ok.some(([x]) => x === k) ? el : <Sin />)
   return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span><span className="lang">{rol} · <button className="btnlink" onClick={salir}>Salir</button></span></header>
-    <AlertaSistemas /><nav className="tabs">{ok.map(([to, t]) => <NavLink key={to} end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}</NavLink>)}</nav>
-    <main className="page"><Routes><Route index element={<Panel />} />
+    <AlertaSistemas /><div className="adm-shell"><nav className="tabs adm-nav" aria-label="Secciones de administración">{ok.map(([to, t, , g], i) => <React.Fragment key={to}>{(i === 0 || ok[i - 1][3] !== g) && <div className="adm-grp" aria-hidden="true">{g}</div>}<NavLink end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}{nav[to] > 0 && <span className="adm-n" aria-label={nav[to] + ' pendientes'}>{nav[to]}</span>}</NavLink></React.Fragment>)}</nav>
+    <main className="page adm-main"><Routes><Route index element={<Panel />} />
       <Route path="presentaciones" element={G('presentaciones', <Presentaciones />)} /><Route path="simulador" element={G('simulador', <Simulador />)} />
       <Route path="tasas" element={G('tasas', <Tasas />)} /><Route path="niza" element={G('niza', <Niza />)} /><Route path="conocimiento" element={G('conocimiento', <Conocimiento />)} />
-      <Route path="enlaces" element={G('enlaces', <Enlaces />)} /><Route path="agentes" element={G('agentes', <Agentes />)} /><Route path="usuarios" element={G('usuarios', <Usuarios />)} /><Route path="sistemas" element={G('sistemas', <Sistemas />)} /><Route path="auditoria" element={G('auditoria', <Auditoria />)} /></Routes></main></>)
+      <Route path="enlaces" element={G('enlaces', <Enlaces />)} /><Route path="agentes" element={G('agentes', <Agentes />)} /><Route path="usuarios" element={G('usuarios', <Usuarios />)} /><Route path="sistemas" element={G('sistemas', <Sistemas />)} /><Route path="auditoria" element={G('auditoria', <Auditoria />)} /></Routes></main></div></>)
 }
