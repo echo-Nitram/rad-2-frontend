@@ -23,6 +23,11 @@ function Md({ t, done }) {
   return <>{blocks.map((b, i) => (typeof b === 'string' ? <p key={i}>{inline(b, i)}</p> : b.ord ? <ol key={i}>{b.items.map((x, j) => <li key={j}>{inline(x, i + '_' + j)}</li>)}</ol> : <ul key={i}>{b.items.map((x, j) => <li key={j}>{inline(x, i + '_' + j)}</li>)}</ul>))}</>
 }
 const corto = (d) => (/^Circular \d+\/\d+/.exec(d) || [])[0] || (/signos distintivos/.test(d) ? 'Guía de examen de marcas 2024' : /solicitante/.test(d) ? 'Guía del solicitante de patentes 2019' : /patentes/.test(d) ? 'Guía de examen de patentes 2018' : d)
+// Tope duro de largo: como máximo 2 oraciones de texto y 4 ítems de lista (la lista de preguntas se conserva completa hasta 4).
+const acortar = (t) => { const lns = String(t).split('\n'); let oraciones = 0, items = 0; const out = []
+  for (const ln of lns) { if (/^\s*(?:[-•*]|\d+[.)])\s+/.test(ln)) { if (items++ < 4) out.push(ln) } else if (ln.trim()) { if (oraciones >= 2) continue
+      const ss = ln.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [ln]; const keep = ss.slice(0, 2 - oraciones); oraciones += keep.length; out.push(keep.join('').trim()) } else if (out.length) out.push('') }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() }
 export default function Assistant() {
   const { pathname } = useLocation(); const nav = useNavigate(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
   const st = useStore(); const P = pantalla(pathname)
@@ -47,7 +52,7 @@ export default function Assistant() {
   const [copiado, setCopiado] = useState(-1); const wiz = ['/marca', '/patente', '/software', '/escrito'].includes(pathname)
   const copiar = (m, i) => { try { navigator.clipboard.writeText(m.full ?? m.t); setCopiado(i); T(() => setCopiado(-1), 1500) } catch {} }
   const nueva = () => { tm.current.forEach(clearTimeout); tm.current = []; setBusy(false); setInp(''); setMsgs([{ r: 'a', t: `Hola ${(st.perfil.nombre || '').split(' ')[0]}. Charla nueva. Preguntame lo que necesites.`, done: true }]) }
-  const mostrar = (r) => { setBusy(false); setMsgs((m) => [...m, { ...r, t: '', full: r.t }]); let i = 0
+  const mostrar = (r0) => { const r = { ...r0, t: acortar(r0.t || '') }; setBusy(false); setMsgs((m) => [...m, { ...r, t: '', full: r.t }]); let i = 0
     const paso = () => { i += 4; setMsgs((m) => m.map((x, k) => (k === m.length - 1 ? { ...x, t: x.full.slice(0, i), done: i >= x.full.length } : x))); if (i < r.t.length) T(paso, 16) }
     paso() }
   const responderCon = (r) => { setBusy(true); T(() => mostrar(r), 500 + Math.min(r.t.length * 4, 600)) }
@@ -57,9 +62,9 @@ export default function Assistant() {
     // Ciclo: cada vez que el modelo actúa, se le devuelve el resultado y el estado nuevo del formulario, hasta que no tenga más para hacer (máx. 5 vueltas).
     let r = await preguntar(hist, ctxInfo()); let todo = []; const dichos = []
     for (let v = 0; v < 5 && r.acciones?.length; v++) { const res = await ejecutar(r.acciones, nav); todo = [...todo, ...res]; if (r.t) dichos.push(r.t); await new Promise((ok) => setTimeout(ok, 400)); for (let w = 0; w < 60 && getAgente()?.extra?.leyendo_logo; w++) await new Promise((ok) => setTimeout(ok, 500))
-      hist.push({ role: 'assistant', content: (r.t || '') + ' [Acciones hechas: ' + res.join(' ') + ']' }, { role: 'user', content: '[Aviso automático del sistema, no lo escribió la persona] Resultado de tus acciones: ' + res.join(' ') + ' Mirá el formulario abierto (campos y archivos de arriba) y seguí con lo que falte de lo que pidió la persona. Si ya no queda nada que puedas cargar sin preguntarle, resumí en 2 o 3 oraciones qué cargaste y preguntá solo lo que falta.' })
+      hist.push({ role: 'assistant', content: (r.t || '') + ' [Acciones hechas: ' + res.join(' ') + ']' }, { role: 'user', content: '[Aviso automático del sistema, no lo escribió la persona] Resultado de tus acciones: ' + res.join(' ') + ' Mirá el formulario abierto (campos y archivos de arriba) y seguí con lo que falte de lo que pidió la persona. Si ya no queda nada que puedas cargar sin preguntarle, respondé en UNA oración (sin repetir lo cargado, ya se le muestra) y la lista numerada de lo que falta.' })
       r = await preguntar(hist, ctxInfo()) }
-    const txt = [...dichos, r.t].filter(Boolean).join(' ').trim()
+    const txt = (r.t || dichos[dichos.length - 1] || '').trim()
     mostrar({ r: 'a', ...r, t: txt || (todo.length ? 'Listo.' : r.t), acciones: undefined, acc: todo.length ? todo : undefined, fuentes: todo.length ? undefined : r.fuentes }) }
   const run = (a) => { if (busy) return; setMsgs((m) => [...m, { r: 'u', t: a.label }]); responderCon({ r: 'a', t: a.run() }) }
   const addC = (n) => { onClase?.(n); setMsgs((m) => [...m, { r: 'a', t: `Listo, agregué la clase ${n}. Elegí las opciones que apliquen en el paso de clases.`, done: true }]) }
@@ -73,7 +78,7 @@ export default function Assistant() {
           <div className="chatbox" aria-live="polite">
             {msgs.map((m, i) => <div key={i} className={'msg ' + m.r + (m.nota ? ' nota' : '')}>
               {m.r === 'a' ? <Md t={m.t} done={m.done === true} /> : m.t}
-              {m.acc && m.done && <div className="soft small" style={{ marginTop: 6 }}>{m.acc.map((x, k) => <div key={k}>✓ {x}</div>)}</div>}
+              {m.acc && m.done && <details className="soft small" style={{ marginTop: 6 }}><summary>✓ Hice {m.acc.length} cosa{m.acc.length > 1 ? 's' : ''}</summary>{m.acc.map((x, k) => <div key={k}>✓ {x}</div>)}</details>}
               {m.clases && m.done && onClase && <div className="row wrap" style={{ marginTop: 6 }}>{m.clases.map((n) => <button key={n} className="btn2 sm" onClick={() => addC(n)}>+ Agregar clase {n}</button>)}</div>}
               {m.r === 'a' && m.done && !m.nota && (m.fuentes?.length || m.src) && <div className="srcs">{m.fuentes?.length ? m.fuentes.map((f) => <span key={f.d} className="src" title={f.d}>📄 {corto(f.d)}{f.p?.length ? ' · p. ' + f.p.join(', ') : ''}</span>) : <span className="src">{m.src}</span>}</div>}
               {m.r === 'a' && m.full !== undefined && m.done && <button className="btnlink cp" onClick={() => copiar(m, i)}>{copiado === i ? 'Copiado ✓' : 'Copiar'}</button>}
