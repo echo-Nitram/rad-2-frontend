@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { pantalla, PASOS } from '../data/conocimiento.js'
 import { useStore } from '../lib/store.jsx'
-import { useReg } from '../lib/asist.js'
+import { useReg, getAgente } from '../lib/asist.js'
 import { preguntar } from '../lib/ia.js'
 import { agregar, quitar, getAdjuntos, subscribe, version, paraServidor } from '../lib/adjuntos.js'
 import { ejecutar } from '../lib/agente.js'
@@ -27,7 +27,6 @@ export default function Assistant() {
   const { pathname } = useLocation(); const nav = useNavigate(); const reg = useReg(); const actions = reg.actions, onClase = reg.onClase
   const st = useStore(); const P = pantalla(pathname)
   const info = { ruta: pathname, paso: reg.paso, ctxNombre: st.ctxEstudio?.nombre || 'Personal', esEstudio: st.ctx !== 'personal', carrito: st.cart.length, avisos: st.avisos.filter((a) => a.estado === 'Sin abrir').length, puedeNotificarse: st.perm('notificarse') }
-  const SUG = P.sug
   const [open, setOpenS] = useState(() => { try { return sessionStorage.getItem('asist_open') === '1' } catch { return false } }); const setOpen = (v) => { setOpenS(v); try { sessionStorage.setItem('asist_open', v ? '1' : '0') } catch {} }
   const ult = useRef('')
   const [on, setOn] = useState(true)
@@ -42,7 +41,7 @@ export default function Assistant() {
   const clave = pathname + '|' + reg.paso + '|' + st.ctx
   useEffect(() => { if (ult.current === clave) return; const antes = ult.current; ult.current = clave; if (!antes) return
     const [rp, pa, cx] = clave.split('|'); const [rp0, , cx0] = antes.split('|')
-    const t = cx !== cx0 ? `Cambiaste a ${info.esEstudio ? info.ctxNombre : 'tu cuenta personal'}. Carrito, borradores y avisos son de este contexto.` : rp !== rp0 ? `Ahora estás en ${P.n}. ${P.ayuda.split('. ')[0]}.` : PASOS[pa] || ''
+    const t = cx !== cx0 ? `Cambiaste a ${info.esEstudio ? info.ctxNombre : 'tu cuenta personal'}. Carrito, borradores y avisos son de este contexto.` : ''
     if (t) setMsgs((m) => [...m.slice(-30), { r: 'a', t, done: true, nota: true }]) }, [clave])
   const T = (fn, ms) => { tm.current.push(setTimeout(fn, ms)) }
   const [copiado, setCopiado] = useState(-1); const wiz = ['/marca', '/patente', '/software', '/escrito'].includes(pathname)
@@ -54,8 +53,14 @@ export default function Assistant() {
   const responderCon = (r) => { setBusy(true); T(() => mostrar(r), 500 + Math.min(r.t.length * 4, 600)) }
   const say = async (t) => { if (!t.trim() || busy) return; const hist = [...msgs.filter((m) => m.r && m.full !== undefined || m.r === 'u').map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: (m.full ?? m.t) + (m.acc ? ' [Acciones hechas: ' + m.acc.join(' ') + ']' : '') })), { role: 'user', content: t }]
     setMsgs((m) => [...m, { r: 'u', t }]); setInp(''); setBusy(true)
-    const r = await preguntar(hist, { ...info, adjuntos: paraServidor(), niza: st.niza?.version, descuentos: (() => { const L = (st.descuentos || []).filter((d) => d.activo).map((d) => `${d.nombre} ${d.pct}% en ${Object.keys(d.aplica || {}).filter((k) => d.aplica[k]).join(', ') || 'ningún servicio'}`); return L.length ? 'Hoy: ' + L.join('; ') + '.' : 'Hoy no hay descuentos activos.' })() }); const res = r.acciones?.length ? await ejecutar(r.acciones, nav) : []
-    mostrar({ r: 'a', ...r, t: r.t || (res.length ? 'Listo.' : r.t), acc: res.length ? res : undefined }) }
+    const ctxInfo = () => ({ ...info, adjuntos: paraServidor(), niza: st.niza?.version, descuentos: (() => { const L = (st.descuentos || []).filter((d) => d.activo).map((d) => `${d.nombre} ${d.pct}% en ${Object.keys(d.aplica || {}).filter((k) => d.aplica[k]).join(', ') || 'ningún servicio'}`); return L.length ? 'Hoy: ' + L.join('; ') + '.' : 'Hoy no hay descuentos activos.' })() })
+    // Ciclo: cada vez que el modelo actúa, se le devuelve el resultado y el estado nuevo del formulario, hasta que no tenga más para hacer (máx. 5 vueltas).
+    let r = await preguntar(hist, ctxInfo()); let todo = []; const dichos = []
+    for (let v = 0; v < 5 && r.acciones?.length; v++) { const res = await ejecutar(r.acciones, nav); todo = [...todo, ...res]; if (r.t) dichos.push(r.t); await new Promise((ok) => setTimeout(ok, 400)); for (let w = 0; w < 60 && getAgente()?.extra?.leyendo_logo; w++) await new Promise((ok) => setTimeout(ok, 500))
+      hist.push({ role: 'assistant', content: (r.t || '') + ' [Acciones hechas: ' + res.join(' ') + ']' }, { role: 'user', content: '[Aviso automático del sistema, no lo escribió la persona] Resultado de tus acciones: ' + res.join(' ') + ' Mirá el formulario abierto (campos y archivos de arriba) y seguí con lo que falte de lo que pidió la persona. Si ya no queda nada que puedas cargar sin preguntarle, resumí en 2 o 3 oraciones qué cargaste y preguntá solo lo que falta.' })
+      r = await preguntar(hist, ctxInfo()) }
+    const txt = [...dichos, r.t].filter(Boolean).join(' ').trim()
+    mostrar({ r: 'a', ...r, t: txt || (todo.length ? 'Listo.' : r.t), acciones: undefined, acc: todo.length ? todo : undefined, fuentes: todo.length ? undefined : r.fuentes }) }
   const run = (a) => { if (busy) return; setMsgs((m) => [...m, { r: 'u', t: a.label }]); responderCon({ r: 'a', t: a.run() }) }
   const addC = (n) => { onClase?.(n); setMsgs((m) => [...m, { r: 'a', t: `Listo, agregué la clase ${n}. Elegí las opciones que apliquen en el paso de clases.`, done: true }]) }
   return (<>
@@ -78,8 +83,6 @@ export default function Assistant() {
           </div>
           {!!actions.length && <div className="alab">Hacelo por mí</div>}
           {!!actions.length && <div className="astrip">{actions.map((a) => <button key={a.label} className="btn2 sm" onClick={() => run(a)}>⚡ {a.label}</button>)}</div>}
-          <div className="alab">Preguntas frecuentes</div>
-          <div className="astrip">{SUG.map((q) => <button key={q} className="chip sm2" onClick={() => say(q)}>{q}</button>)}</div>
           {!!adj.length && <div className="astrip">{adj.map((a) => <span key={a.id} className="chip sm2">📎 {a.name} <button className="btnlink" aria-label={`Quitar ${a.name}`} onClick={() => quitar(a.id)}>✕</button></span>)}</div>}{(leyendo || errAdj) && <div className="soft small apad">{leyendo ? 'Leyendo archivos…' : errAdj}</div>}
           <form className="aform" onSubmit={(e) => { e.preventDefault(); say(inp) }}><label className="ib" style={{ cursor: 'pointer' }} title="Adjuntar archivos" aria-label="Adjuntar archivos">📎<input type="file" multiple hidden onChange={subir} /></label><input aria-label="Mensaje al asistente" value={inp} onChange={(e) => setInp(e.target.value)} placeholder="Escribí tu consulta" /><button className="btn" disabled={busy}>Enviar</button></form>
           <div className="afoot muted small">Ayuda para completar. Revisá todo antes de pagar. No anticipa si la marca será concedida. <button className="btnlink" onClick={() => setOn(false)}>Desactivar</button></div>
