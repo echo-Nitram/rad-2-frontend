@@ -1,3 +1,5 @@
+import { solPatente } from '../lib/solicitud.js'
+import { guardar } from '../lib/archivos.js'
 import PoderCampos, { poderError, buscarPoder } from '../components/PoderCampos.jsx'
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -91,5 +93,5 @@ export default function Patente() {
   ]
   const eP = (i) => (reglas().find(([k, m]) => k === i && m) || [])[1] || ''
   const validar = () => { const r = reglas().find(([, m]) => m); return r ? r : '' }
-  return <div className="narrow"><Wizard steps={steps} step={step} setStep={(n) => { setErr(''); setStep(n) }} error={err} onFinish={() => { const r = validar(); if (r) { setErr(r[1]); setStep(r[0]); return } setErr(''); addToCart({ personas: [...invs.map((v) => ({ rol: 'inventor', tipo: 'fisica', genero: v.g })), ...sols.map((v) => personaDe('solicitante', { tipoPersona: v.tipo, genero: v.g }))], t: `${TIPOS.find((x) => x[0] === tipo)[1]} ${titulo}`, nombre: titulo, tipo: inv ? 'Patente' : tipo === 'modelo' ? 'Modelo de utilidad' : 'Diseño industrial', lineas: l, datos: { secuencias: tipo !== 'diseno' && sec.usa && sec.f ? { archivo: sec.f.name, n: sec.r?.info.n || 0 } : null, agente: agente.usa ? agente : null, prioridad: prio.usa ? prio : null, relacion: rel.modo === 'ninguna' ? null : rel, domicilioUy: domUy, cesion, deposito } }); nav('/carrito') }} /></div>
+  return <div className="narrow"><Wizard steps={steps} step={step} setStep={(n) => { setErr(''); setStep(n) }} error={err} onFinish={async () => { const r = validar(); if (r) { setErr(r[1]); setStep(r[0]); return } setErr(''); const secId = sec.usa && sec.f ? await guardar(sec.f) : null; addToCart({ sol: solPatente({ tipo, titulo, resumen, invs, sols, domUy, agente, cesion, prio, rel, deposito, sec: { ...sec, id: secId }, dPdf, ctx }), personas: [...invs.map((v) => ({ rol: 'inventor', tipo: 'fisica', genero: v.g })), ...sols.map((v) => personaDe('solicitante', { tipoPersona: v.tipo, genero: v.g }))], t: `${TIPOS.find((x) => x[0] === tipo)[1]} ${titulo}`, nombre: titulo, tipo: inv ? 'Patente' : tipo === 'modelo' ? 'Modelo de utilidad' : 'Diseño industrial', lineas: l, datos: { secuencias: tipo !== 'diseno' && sec.usa && sec.f ? { archivo: sec.f.name, n: sec.r?.info.n || 0 } : null, agente: agente.usa ? agente : null, prioridad: prio.usa ? prio : null, relacion: rel.modo === 'ninguna' ? null : rel, domicilioUy: domUy, cesion, deposito } }); nav('/carrito') }} /></div>
 }

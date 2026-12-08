@@ -1,3 +1,4 @@
+import { solMarca } from '../lib/solicitud.js'
 import PoderCampos, { poderError, buscarPoder } from '../components/PoderCampos.jsx'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -77,7 +78,7 @@ export default function Marca() {
   ]
   const finish = () => { const f0 = [[0, eTit()], [1, eMarca()], [2, eCl()], [3, eRep()]].find(([, m]) => m); if (f0) { setErr(f0[1]); setStep(f0[0]); return }
     setErr('');
-    addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', datos: { denominacion: f.nombre, clases: f.clases, titular: f.titular, doc: f.doc, cotitulares: f.cotitulares.length, terminos: f.terminos, trad: f.trad, colores: f.colores }, lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))] }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
+    addToCart({ t: `Marca ${f.nombre}`, nombre: f.nombre, tipo: f.mixta ? 'Marca mixta' : 'Marca denominativa', datos: { denominacion: f.nombre, clases: f.clases, titular: f.titular, doc: f.doc, cotitulares: f.cotitulares.length, terminos: f.terminos, trad: f.trad, colores: f.colores }, lineas, personas: [personaDe('titular', f), ...f.cotitulares.map((c) => personaDe('cotitular', c))], sol: solMarca({ f, ctx, est: ctxEstudio }) }); if (f.titular && f.doc) { const nv = [...titulares.filter((y) => y.doc !== f.doc), Object.fromEntries(CAMPOS.map((k) => [k, f[k]]))]; try { localStorage.setItem('titulares:' + ctx, JSON.stringify(nv)) } catch {} setTitulares(nv) }
     clearDraft(dk); nav('/carrito') }
   const irPaso = (x) => { const nom = steps.map((s) => s.name); const i = x === 'siguiente' ? Math.min(step + 1, nom.length - 1) : x === 'atras' ? Math.max(step - 1, 0) : nom.indexOf(x); if (i < 0) return `No existe el paso "${x}". Pasos: ${nom.join(', ')}.`; setStep(i) }
   const claseAg = ({ numero, opciones, descripcion_personalizada: dp }) => { const k = NIZA[(numero | 0) - 1]; if (!k) return `La clase ${numero} no existe (son 1 a 45).`

@@ -1,3 +1,4 @@
+import { metaDe } from './archivos.js'
 import { getAgente } from './asist.js'
 import { buscar } from './adjuntos.js'
 import { corregirTodo } from './corregir.js'
@@ -27,7 +28,7 @@ export async function ejecutar(acciones, nav) {
         const ad = buscar(x.archivo); if (!ad) { out.push(`No encontré el archivo "${x.archivo}" entre los adjuntos del chat.`); continue }
         const r = await corregirTodo(ad.file, c.acepta); if (r.errores.length) { out.push(`No lo cargué en ${c.d}: ${r.errores.join(' ')}`); continue }
         if (r.ocr) { out.push(`No lo cargué en ${c.d}: ${r.avisos.join(' ')}`); continue }
-        c.set({ name: r.archivo.name, size: r.archivo.size, type: r.archivo.type, cambios: r.cambios, prev: r.prev.slice(0, 2) }); out.push(`Cargué ${r.archivo.name} en ${c.d}.` + (r.cambios.length ? ` Lo corregí: ${r.cambios.join('; ')}.` : '')) }
+        c.set(await metaDe(r)); out.push(`Cargué ${r.archivo.name} en ${c.d}.` + (r.cambios.length ? ` Lo corregí: ${r.cambios.join('; ')}.` : '')) }
       else if (a.n === 'agregar_clase') { const g = getAgente(); if (!g?.clase) { out.push('Para agregar clases abrí primero una solicitud de marca.'); continue } out.push(g.clase(x)) }
     } catch (e) { out.push('Falló una acción: ' + e.message) } }
   return out }

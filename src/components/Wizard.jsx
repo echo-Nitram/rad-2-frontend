@@ -1,3 +1,4 @@
+import { metaDe } from '../lib/archivos.js'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { usePaso } from '../lib/asist.js'
@@ -27,7 +28,7 @@ export const Field = ({ label, value, onChange, type = 'text', ph }) => (
 export const Total = ({ children }) => <div className="total"><span>Total</span><span>{children}</span></div>
 export const FileField = ({ label, value, onPick, acepta = 'cualquiera' }) => { const [err, setErr] = React.useState(''); const [res, setRes] = React.useState(null); const [busy, setBusy] = React.useState(false)
   const multi = acepta === 'pdf' || acepta === 'imagen_o_pdf'
-  const usar = (r) => { onPick({ name: r.archivo.name, size: r.archivo.size, type: r.archivo.type, cambios: r.cambios, prev: r.prev.slice(0, 2) }); setRes(null) }
+  const usar = async (r) => { onPick(await metaDe(r)); setRes(null) }
   const elegir = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setErr(''); setBusy(true)
     try { const r = await analizar(fs, acepta); if (r.ok && !r.cambios.length && !r.avisos.length) usar(r); else setRes(r) } catch (x) { setErr('No pude leer el archivo: ' + (x.message || 'error')) }
     setBusy(false) }
