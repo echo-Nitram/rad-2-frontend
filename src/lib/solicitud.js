@@ -8,34 +8,35 @@ const lleno = (v) => v !== undefined && v !== null && String(v).trim() !== '' &&
 const filas = (l) => l.filter(([, v]) => lleno(v))
 const fechaES = (iso) => { if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso || ''; const [y, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}/${y}` }
 const tipoP = (t) => (t === 'juridica' ? 'Persona jurídica' : 'Persona física')
-const persona = (p) => ({ filas: filas([['Nombre', p.nombre], ['Documento', p.doc], ['Tipo de persona', p.tipoPersona ? tipoP(p.tipoPersona) : ''], ['Género', p.tipoPersona === 'juridica' ? '' : GEN[p.genero] || p.genero], ['Nacionalidad', p.nac], ['Domicilio', p.dir], ['Localidad', p.depto], ['Código postal', p.cp], ['País de residencia', p.pais], ['Teléfono', p.tel], ['Correo electrónico', p.email]]) })
+const persona = (p) => ({ filas: filas([['Nombre', p.nombre], ['Documento', p.doc], ['Tipo de persona', p.tipoPersona ? tipoP(p.tipoPersona) : ''], ['Género', p.tipoPersona === 'juridica' ? '' : GEN[p.genero] || p.genero], ['Nacionalidad', p.nac], ['Domicilio', p.dir], ['Localidad', p.loc], ['Departamento o estado', p.depto], ['Código postal', p.cp], ['País de residencia', p.pais], ['Teléfono/FAX', p.tel], ['Correo electrónico', p.email]]) })
 const adj = (rot, m, unir = true, extra = {}) => (m && m.name ? { rot, id: m.id || null, name: m.name, size: m.size || 0, type: m.type || '', unir, ...extra } : null)
 const lista = (a) => a.filter(Boolean)
-const reprDe = (agente, agenteNum, ctx, est) => (agente === 'estudio' && est ? [['Nombre', est.nombre], ['Código de agente', est.agente], ['Domicilio', est.datos?.domUy], ['Teléfono', est.datos?.tel], ['Correo electrónico', est.datos?.email]] : agente === 'otro' ? [['Código de agente', agenteNum]] : [['Actúa', ctx === 'personal' ? 'El propio titular' : 'El titular, por sí mismo']])
+// Representante con los mismos datos del formulario oficial; sin número de agente se aclara.
+const repFilas = (r) => (!r || r.propio ? [['Actúa', 'El propio titular']] : filas([['Nombre', r.nombre], ['Código de agente', r.cod || 'Sin número de agente'], ['Nacionalidad', r.nac], ['Domicilio', r.dir], ['País de residencia', r.pais], ['Código postal', r.cp], ['Teléfono/FAX', r.tel], ['Correo electrónico', r.email], ['Localidad', r.loc], ['Departamento o estado', r.depto], ['Documento', r.doc]]))
 const poderFilas = (p) => (p?.fecha ? [['Fecha del poder', fechaES(p.fecha)], ['Vigente hasta', fechaES(venceEl(p.fecha))], ['Firma y lugar verificados', p.firmaOk ? 'Sí' : 'No']] : [])
 
-export function solMarca({ f, ctx, est }) {
-  const tits = [f, ...(f.cotitulares || [])].map((p) => persona({ nombre: p.titular, doc: p.doc, tipoPersona: p.tipoPersona, genero: p.genero, dir: p.dir, depto: p.depto, cp: p.cp, pais: p.pais, tel: p.tel, email: p.email }))
+export function solMarca({ f, rep }) {
+  const tits = [f, ...(f.cotitulares || [])].map((p) => persona({ nombre: p.titular, doc: p.doc, tipoPersona: p.tipoPersona, genero: p.genero, nac: p.nac, dir: p.dir, loc: p.loc, depto: p.depto, cp: p.cp, pais: p.pais, tel: p.tel, email: p.email }))
   tits.forEach((t, i) => { t.t = i === 0 ? 'Titular' : 'Titular ' + (i + 1) })
   return { doc: 'Solicitud de Registro de Marca', sub: f.mixta ? 'Marca mixta' : 'Marca denominativa', logo: f.mixta && f.logo ? { id: f.logo.id || null, name: f.logo.name, img: f.logo.prev?.[0] || null } : null,
     secciones: [
       { t: 'La marca', filas: filas([['Denominación', f.nombre], ['Tipo de signo', f.mixta ? 'Mixta (denominación y logo)' : 'Denominativa'], ['Colores reivindicados', f.mixta ? (String(f.colores) === '0' ? 'Blanco y negro o gris' : f.colores) : ''], ['Derechos sobre los términos', f.terminos], ['Traducción o transliteración', f.trad], ['Observaciones', f.obs]]) },
       { t: 'Titulares', personas: tits },
-      { t: 'Representante', filas: filas([...reprDe(f.agente, f.agenteNum, ctx, est), ['Domicilio constituido en Uruguay', f.domUy], ...(f.agente !== 'estudio' || f.cartaPoder ? poderFilas(f.poder) : [])]) },
+      { t: 'Representante', filas: [...repFilas(rep), ...filas([['Domicilio constituido en Uruguay', f.domUy]]), ...(rep && !rep.propio ? poderFilas(f.poder) : [])] },
       { t: 'Clases de Niza', cols: ['Clase', 'Productos y/o servicios a proteger'], rows: (f.clases || []).map((c) => [String(c.n), `${NIZA[c.n - 1]?.t ? NIZA[c.n - 1].t + ': ' : ''}${descripcion(c)}`]) },
       ...(lleno(f.prio) ? [{ t: 'Prioridad extranjera', texto: f.prio }] : []),
     ].filter((s) => !s.filas || s.filas.length), adjuntos: lista([adj('Carta poder o autorización', f.cartaPoder)]) } }
 
-export function solPatente({ tipo, titulo, resumen, invs, sols, domUy, agente, cesion, prio, rel, deposito, sec, dPdf, ctx, extra = {} }) {
+export function solPatente({ tipo, titulo, resumen, invs, sols, domUy, rep, poder, cesion, prio, rel, deposito, sec, dPdf, ctx, extra = {} }) {
   const nom = { invencion: 'Patente de invención', modelo: 'Modelo de utilidad', diseno: 'Diseño industrial' }[tipo]
-  const tits = sols.map((p, i) => ({ t: sols.length > 1 ? 'Solicitante ' + (i + 1) : 'Solicitante', ...persona({ nombre: p.n, tipoPersona: p.tipo, genero: p.g, nac: p.nac, dir: p.dom }) }))
+  const tits = sols.map((p, i) => ({ t: sols.length > 1 ? 'Solicitante ' + (i + 1) : 'Solicitante', ...persona({ nombre: p.n, doc: p.doc, tipoPersona: p.tipo, genero: p.g, nac: p.nac, dir: p.dom, loc: p.loc, depto: p.estado, cp: p.cp, pais: p.pais, tel: p.tel, email: p.email }) }))
   const relTxt = { divisional: 'Divisional', conversion: 'Conversión', pct: 'Fase nacional PCT' }
   return { doc: 'Solicitud de Registro de Patente', sub: nom, figuras: [], secciones: [
     { t: tipo === 'diseno' ? 'El diseño' : 'La invención', filas: filas([['Tipo de solicitud', nom], ['Título', titulo], ['Material biológico depositado', deposito ? 'Sí' : ''], ['Cesión de derechos', cesion ? 'Corresponde (el solicitante no es el inventor)' : '']]) },
     ...(tipo !== 'diseno' && lleno(resumen) ? [{ t: 'Resumen', texto: resumen }] : []),
     { t: 'Solicitantes', personas: tits },
     { t: tipo === 'diseno' ? 'Autores o creadores' : 'Inventores', cols: ['Nombre', 'Nacionalidad', 'País de residencia', 'Género'], rows: invs.map((v) => [v.n, v.nac || '—', v.pais || '—', GEN[v.g] || v.g || '—']) },
-    { t: 'Representante', filas: filas([...(agente?.usa ? [['Nombre', agente.nombre], ['Código de agente', agente.n], ...poderFilas(agente.poder)] : [['Actúa', 'El propio solicitante']]), ['Domicilio constituido en Uruguay', domUy]]) },
+    { t: 'Representante', filas: [...repFilas(rep), ...filas([['Domicilio constituido en Uruguay', domUy]]), ...(rep && !rep.propio ? poderFilas(poder) : [])] },
     ...(prio?.usa ? [{ t: 'Prioridades', cols: ['Fecha', 'País u oficina', 'Número', 'Código DAS'], rows: [[fechaES(prio.fecha), prio.pais, prio.num, prio.das || '—']] }] : []),
     ...(rel && rel.modo !== 'ninguna' ? [{ t: 'Relación con otra solicitud', filas: filas([['Tipo', relTxt[rel.modo]], ['Número', rel.num], ['Fecha', fechaES(rel.fecha)], ['Fecha de prioridad más antigua', fechaES(rel.prio)]]) }] : []),
     ...(sec?.usa && sec.f ? [{ t: 'Listado de secuencias (ST.26)', filas: filas([['Archivo XML', sec.f.name], ['Secuencias', sec.r?.info?.n || '']]) }] : []),
@@ -60,9 +61,10 @@ export function solLegacy(x) {
 
 const svg = (s) => 'data:image/svg+xml;utf8,' + encodeURIComponent(s)
 const LOGO_AURORA = svg('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240"><rect width="360" height="240" fill="#fff"/><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><path d="M80 150a100 100 0 0 1 200 0z" fill="url(#g)"/><rect x="60" y="150" width="240" height="8" rx="4" fill="#0b4a8f"/><text x="180" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="6" fill="#0f1b2d">AURORA</text></svg>')
-const personaSeed = (nombre, doc, dir, extra = {}) => ({ nombre, doc, tipoPersona: 'juridica', dir, pais: 'Uruguay', depto: 'Montevideo', cp: '11300', email: 'contacto@example.com', ...extra })
+const personaSeed = (nombre, doc, dir, extra = {}) => ({ nombre, doc, tipoPersona: 'juridica', dir, pais: 'Uruguay', nac: 'Uruguay', loc: 'Montevideo', depto: 'Montevideo', cp: '11300', email: 'contacto@example.com', ...extra })
 const clasesSeed = (n, txt) => ({ t: 'Clases de Niza', cols: ['Clase', 'Productos y/o servicios a proteger'], rows: [[String(n), `${NIZA[n - 1].t}: ${txt}`]] })
-const repEstudio = (e) => ({ t: 'Representante', filas: filas([['Nombre', e], ['Código de agente', e === 'Estudio Ejemplo' ? '0000' : '0001'], ['Domicilio constituido en Uruguay', 'Rincón 400, Montevideo']]) })
+const REPS = { 'Estudio Ejemplo': { nombre: 'Ana Pérez', cod: '0000', nac: 'Uruguaya', dir: 'Rincón 400', loc: 'Montevideo', depto: 'Montevideo', cp: '11000', pais: 'Uruguay', tel: '2915 0000', email: 'ana.perez@example.com', doc: '1.234.567-8' }, 'Estudio Norte': { nombre: 'Marta Díaz', cod: '0001', nac: 'Uruguaya', dir: 'Rambla 25 de Agosto 200', loc: 'Montevideo', depto: 'Montevideo', cp: '11000', pais: 'Uruguay', tel: '2916 0001', email: 'marta.diaz@example.com', doc: '3.456.789-0' } }
+const repEstudio = (e) => ({ t: 'Representante', filas: [...repFilas(REPS[e]), ...filas([['Domicilio constituido en Uruguay', 'Rincón 400, Montevideo']])] })
 export const SOL_EJEMPLOS = {
   '000001': { doc: 'Solicitud de Registro de Marca', sub: 'Marca mixta', logo: { id: null, name: 'aurora-logo.svg', img: LOGO_AURORA }, secciones: [
     { t: 'La marca', filas: filas([['Denominación', 'AURORA'], ['Tipo de signo', 'Mixta (denominación y logo)'], ['Colores reivindicados', 'Amarillo, rojo, azul y negro'], ['Derechos sobre los términos', 'TODOS']]) },

@@ -50,6 +50,13 @@ const SEED = [
     { doc: '3.456.789-0', nombre: 'Marta Díaz', perms: PLANTILLAS.Responsable, estado: 'Activo' },
     { doc: YO.doc, nombre: 'Ana Pérez', perms: PLANTILLAS.Asistente, estado: 'Activo' }] },
 ]
+// Agentes de la propiedad industrial: los habilita la DNPI (trámite administrativo); acá los carga el administrador, por persona (documento). Un estudio puede tener varios.
+export const dig = (x) => String(x || '').replace(/\D/g, '')
+export const AGENTES_DEF = [
+  { doc: YO.doc, nombre: 'Ana Pérez', num: '0000', estado: 'Activo', email: YO.email, tel: '', dir: 'Rincón 400, Montevideo' },
+  { doc: '2.345.678-9', nombre: 'Luis Gómez', num: '0002', estado: 'Activo', email: 'luis.gomez@example.com', tel: '', dir: 'Rincón 400, Montevideo' },
+  { doc: '3.456.789-0', nombre: 'Marta Díaz', num: '0001', estado: 'Activo', email: 'marta.diaz@example.com', tel: '', dir: 'Rambla 25 de Agosto 200, Montevideo' },
+]
 const AVISOS = [
   { id: 'a1', ctx: 'e1', tag: 'Resolución', t: 'Resolución · 000002 · LUMEN', plazo: '9/12', estado: 'Sin abrir' },
   { id: 'a2', ctx: 'e1', tag: 'Vista de forma', t: 'Vista de forma · 000001 · AURORA', plazo: '8/12', estado: 'Sin abrir' },
@@ -79,6 +86,7 @@ export function Provider({ children }) {
     if (estado !== s0.estado) { setIncidentes((l) => [{ t: ahora, id, n: s0.n, de: s0.estado, a: estado, nota: nuevo.nota }, ...l].slice(0, 60)); log(`Sistema ${s0.n}: ${s0.estado} → ${estado}${nuevo.nota ? ' · ' + nuevo.nota : ''}`) } }
   const caido = (id) => sistemas.find((x) => x.id === id)?.estado === 'Caído'
   const [avisos, setAvisos] = useLocal('avisos', AVISOS)
+  const [agentes, setAgentes] = useLocal('agentes_v1', AGENTES_DEF)
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); const u = JSON.parse(localStorage.getItem('adminUser') || 'null'); return r ? (u ? `${u.nombre} (${u.doc}) · ${r}` : 'funcionario · ' + r) : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 1000))
   const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
@@ -96,6 +104,7 @@ export function Provider({ children }) {
     return nums.join('-')
   }
   const quien = (n) => (n === YO.nombre ? (perfil.nombre || n) : n); const miDoc = perfil.doc || YO.doc
-  return <Ctx.Provider value={{ quien, miDoc, perfil, setPerfil, estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
+  const agenteDe = (doc) => (dig(doc) ? agentes.find((a) => dig(a.doc) === dig(doc) && a.estado === 'Activo') : undefined); const agentePorNum = (n) => (String(n || '').trim() ? agentes.find((a) => String(a.num).trim() === String(n).trim() && a.estado === 'Activo') : undefined); const miAgente = agenteDe(miDoc)
+  return <Ctx.Provider value={{ agentes, setAgentes, agenteDe, agentePorNum, miAgente, quien, miDoc, perfil, setPerfil, estudios, setEstudios, ctx, setCtx, misEstudios, ctxEstudio, perm, cart: cart.filter((x) => x.ctx === ctx), addToCart, removeFromCart, clearCart: () => setCart([]), allExps: exps, setAllExps: setExps, exps: exps.filter((x) => (x.ctx || 'e1') === ctx), present, enlaces, setEnlaces, audit, log, niza, setNiza, descuentos, setDescuentos, sistemas, incidentes, cambiarSistema, caido, avisos: avisos.filter((a) => a.ctx === ctx), allAvisos: avisos, setAvisos }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

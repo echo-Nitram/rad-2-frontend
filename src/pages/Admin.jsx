@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { useStore, useLocal } from '../lib/store.jsx'
+import { useStore, useLocal, dig } from '../lib/store.jsx'
 import Conocimiento from './Conocimiento.jsx'
 import { TASAS, UI_VALOR, UI_FECHA, fmt, fmtUI, SERVICIOS } from '../data/tasas.js'
 import { TARIFARIO } from '../data/tarifario.js'
@@ -8,7 +8,7 @@ import { TARIFARIO } from '../data/tarifario.js'
 const ROLES = ['Administrador', 'Editor del asistente']
 // Los examinadores trabajan en IPAS, no en RAD: no tienen rol acá.
 const EX = ['Administrador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
-const SECC = [['', 'Panel', null], ['presentaciones', 'Presentaciones', EX], ['simulador', 'Simulador de IPAS', EX], ['tasas', 'Tasas y U.I.', AD], ['niza', 'Niza', ED], ['conocimiento', 'Asistente', ED], ['enlaces', 'Enlaces', ED], ['usuarios', 'Estudios y usuarios', AD], ['sistemas', 'Estado de sistemas', ED], ['auditoria', 'Auditoría', AD]]
+const SECC = [['', 'Panel', null], ['presentaciones', 'Presentaciones', EX], ['simulador', 'Simulador de IPAS', EX], ['tasas', 'Tasas y U.I.', AD], ['niza', 'Niza', ED], ['conocimiento', 'Asistente', ED], ['enlaces', 'Enlaces', ED], ['agentes', 'Agentes', AD], ['usuarios', 'Estudios y usuarios', AD], ['sistemas', 'Estado de sistemas', ED], ['auditoria', 'Auditoría', AD]]
 const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado', 'Concedida']
 const FUNC0 = [{ doc: '3.111.222-3', nombre: 'Ana Torres', rol: 'Administrador', estado: 'Activo' }, { doc: '3.222.333-4', nombre: 'Luis Vega', rol: 'Editor del asistente', estado: 'Activo' }]
 const DOC_OK = (v) => /^\d{1,2}(\.?\d{3}){2}-?\d$/.test(v.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
@@ -142,6 +142,26 @@ function Enlaces() {
     <form className="card stack" onSubmit={add}><b>Agregar enlace</b><input aria-label="Título" placeholder="Título" value={t} onChange={(e) => setT(e.target.value)} /><input aria-label="Descripción" placeholder="Descripción" value={d} onChange={(e) => setD(e.target.value)} /><input aria-label="Dirección" placeholder="https://…" value={u} onChange={(e) => setU(e.target.value)} />{m && <div className="warn card small" role="alert">{m}</div>}<button className="btn">Agregar</button></form></div>)
 }
 
+function Agentes() {
+  const { agentes, setAgentes, log } = useStore()
+  const [n, setN] = useState({ doc: '', nombre: '', num: '', email: '', tel: '', dir: '' }); const [msg, setMsg] = useState('')
+  const up = (k) => (e) => setN({ ...n, [k]: e.target.value })
+  const alta = (e) => { e.preventDefault(); const d = dig(n.doc)
+    if (!d || !n.nombre.trim() || !n.num.trim()) { setMsg('Completá documento, nombre y número de agente.'); return }
+    if (agentes.some((a) => dig(a.doc) === d)) { setMsg('Esa persona ya tiene un número de agente.'); return }
+    if (agentes.some((a) => String(a.num).trim() === n.num.trim())) { setMsg('Ese número de agente ya está asignado a otra persona.'); return }
+    setMsg(''); setAgentes([...agentes, { ...n, doc: n.doc.trim(), nombre: n.nombre.trim(), num: n.num.trim(), estado: 'Activo' }]); log(`Alta de agente ${n.nombre} Nº ${n.num}`); setN({ doc: '', nombre: '', num: '', email: '', tel: '', dir: '' }) }
+  const estado = (a, est) => { if (est === 'Suspendido' && !window.confirm(`¿Suspender a ${a.nombre}? Dejará de figurar como agente en nuevas presentaciones.`)) return; setAgentes(agentes.map((x) => (x.doc === a.doc ? { ...x, estado: est } : x))); log(`Agente ${a.nombre} Nº ${a.num}: ${est}`) }
+  const baja = (a) => { if (!window.confirm(`¿Quitar a ${a.nombre} (agente Nº ${a.num})? Los expedientes ya presentados no cambian.`)) return; setAgentes(agentes.filter((x) => x.doc !== a.doc)); log(`Baja de agente ${a.nombre} Nº ${a.num}`) }
+  return (<div className="stack"><h1>Agentes de la propiedad industrial</h1>
+    <div className="muted">El número de agente lo otorga la DNPI por trámite administrativo. Acá se asigna a la persona (por su documento): un estudio puede tener varios agentes, cada uno con su número. Quien no está en esta lista actúa con carta poder y sin número.</div>{msg && <div className="warn card small">{msg}</div>}
+    {agentes.map((a) => <section key={a.doc} className="card stack"><div className="row between wrap"><div><b>{a.nombre}</b><div className="muted">Documento {a.doc} · agente Nº {a.num}</div></div><span className={'chip ' + (a.estado === 'Activo' ? 'selsoft' : '')} style={{ width: 'auto' }}>{a.estado}</span></div>
+      <div className="row wrap">{a.estado === 'Activo' ? <button className="btn2 sm" onClick={() => estado(a, 'Suspendido')}>Suspender</button> : <button className="btn2 sm" onClick={() => estado(a, 'Activo')}>Reactivar</button>}<button className="btnlink" onClick={() => baja(a)}>Quitar</button></div></section>)}
+    <form className="card stack" onSubmit={alta}><b>Asignar número de agente</b>
+      <input aria-label="Documento" placeholder="Documento de la persona" value={n.doc} onChange={up('doc')} /><input aria-label="Nombre" placeholder="Nombre completo" value={n.nombre} onChange={up('nombre')} /><input aria-label="Número de agente" placeholder="N.º de agente" value={n.num} onChange={up('num')} />
+      <input aria-label="Correo" placeholder="Correo (opcional)" value={n.email} onChange={up('email')} /><input aria-label="Teléfono" placeholder="Teléfono (opcional)" value={n.tel} onChange={up('tel')} /><input aria-label="Domicilio" placeholder="Domicilio (opcional)" value={n.dir} onChange={up('dir')} />
+      <button className="btn">Asignar</button></form></div>)
+}
 function Usuarios() {
   const { estudios, setEstudios, log } = useStore()
   const set = (id, estado) => { if (estado === 'Suspendido' && !window.confirm('¿Suspender este estudio? Sus usuarios dejarán de poder actuar en su nombre.')) return; const e = estudios.find((x) => x.id === id); setEstudios(estudios.map((x) => (x.id === id ? { ...x, estado } : x))); log(`Estudio "${e.nombre}": ${estado}`) }
@@ -155,7 +175,7 @@ function Usuarios() {
   return (<div className="stack"><h1>Estudios y usuarios</h1><h2>Solicitudes y estudios</h2>
     <div className="muted">Un usuario pide ser estudio desde su cuenta. Acá lo aprobás o rechazás; recién entonces el responsable puede sumar colaboradores.</div>
     {[...estudios].sort((a, b) => (a.estado === 'Pendiente' ? -1 : 1) - (b.estado === 'Pendiente' ? -1 : 1)).map((e) => (
-      <section key={e.id} className={'card stack ' + (e.estado === 'Pendiente' ? 'warn' : '')}><div className="row between wrap"><div><b>{e.nombre}</b><div className="muted">RUT {e.rut} · agente Nº {e.agente || '—'} · {e.miembros.filter((m) => m.estado === 'Activo').length} usuario(s) activo(s)</div></div><b>{e.estado}</b></div>
+      <section key={e.id} className={'card stack ' + (e.estado === 'Pendiente' ? 'warn' : '')}><div className="row between wrap"><div><b>{e.nombre}</b><div className="muted">RUT {e.rut} · {e.miembros.filter((m) => m.estado === 'Activo').length} usuario(s) activo(s)</div></div><b>{e.estado}</b></div>
         {e.estado === 'Pendiente' && <div className="row"><button className="btn" onClick={() => set(e.id, 'Aprobado')}>Aprobar</button><button className="btn2" onClick={() => set(e.id, 'Rechazado')}>Rechazar</button></div>}
         {e.estado === 'Aprobado' && <button className="btn2" onClick={() => set(e.id, 'Suspendido')}>Suspender</button>}
         {(e.estado === 'Suspendido' || e.estado === 'Rechazado') && <button className="btn2" onClick={() => set(e.id, 'Aprobado')}>Aprobar de nuevo</button>}</section>))}
@@ -224,5 +244,5 @@ export default function Admin() {
     <main className="page"><Routes><Route index element={<Panel />} />
       <Route path="presentaciones" element={G('presentaciones', <Presentaciones />)} /><Route path="simulador" element={G('simulador', <Simulador />)} />
       <Route path="tasas" element={G('tasas', <Tasas />)} /><Route path="niza" element={G('niza', <Niza />)} /><Route path="conocimiento" element={G('conocimiento', <Conocimiento />)} />
-      <Route path="enlaces" element={G('enlaces', <Enlaces />)} /><Route path="usuarios" element={G('usuarios', <Usuarios />)} /><Route path="sistemas" element={G('sistemas', <Sistemas />)} /><Route path="auditoria" element={G('auditoria', <Auditoria />)} /></Routes></main></>)
+      <Route path="enlaces" element={G('enlaces', <Enlaces />)} /><Route path="agentes" element={G('agentes', <Agentes />)} /><Route path="usuarios" element={G('usuarios', <Usuarios />)} /><Route path="sistemas" element={G('sistemas', <Sistemas />)} /><Route path="auditoria" element={G('auditoria', <Auditoria />)} /></Routes></main></>)
 }

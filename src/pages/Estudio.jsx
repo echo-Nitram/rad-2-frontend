@@ -5,14 +5,13 @@ import { useStore, YO, PERMS, PLANTILLAS } from '../lib/store.jsx'
 
 function Solicitar() {
   const { estudios, setEstudios, perfil } = useStore()
-  const [f, setF] = useState({ nombre: '', rut: '', agente: '' }); const [ok, setOk] = useState(false)
+  const [f, setF] = useState({ nombre: '', rut: '' }); const [ok, setOk] = useState(false)
   const enviar = (e) => { e.preventDefault(); if (!f.nombre || !f.rut) return
     setEstudios([...estudios, { id: 'e' + Date.now(), ...f, estado: 'Pendiente', solicitante: YO.doc, miembros: [{ doc: YO.doc, nombre: perfil.nombre || YO.nombre, perms: PLANTILLAS.Responsable, estado: 'Activo' }] }]); setOk(true); setF({ nombre: '', rut: '', agente: '' }) }
   return (<form className="card stack" onSubmit={enviar}><h2>Solicitar alta como estudio</h2>
     <div className="muted">Quedás como responsable. DNPI revisa la solicitud y, al aprobarla, se habilita la gestión de colaboradores.</div>
     <label className="lbl">Nombre del estudio<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>
     <label className="lbl">RUT<input value={f.rut} onChange={(e) => setF({ ...f, rut: e.target.value })} /></label>
-    <label className="lbl">Nº de agente de propiedad industrial (si tiene)<input value={f.agente} onChange={(e) => setF({ ...f, agente: e.target.value })} /></label>
     <label className="lbl">Documentación respaldatoria<input type="file" /></label>
     <button className="btn">Enviar solicitud</button>{ok && <div className="ok">Solicitud enviada. Te avisamos cuando DNPI la resuelva.</div>}</form>)
 }
@@ -27,7 +26,6 @@ function DatosEstudio() {
   return (<section className="card stack"><b>Datos del estudio</b>
     <div className="muted small">Se precargan en cada presentación que hagas por el estudio. {!puedeAdm && 'Solo quien administra usuarios puede modificarlos.'}</div>
     <fieldset disabled={!puedeAdm} style={{ border: 0, padding: 0, margin: 0 }} className="stack">
-      <Field label="N.º de agente de propiedad industrial" value={e.agente || ''} onChange={(v) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, agente: v } : x)))} />
       <Field label="Domicilio constituido en Uruguay" value={d.domUy || ''} onChange={(v) => guardar({ domUy: v })} />
       <Field label="Domicilio del estudio" value={d.dir || ''} onChange={(v) => guardar({ dir: v })} />
       <Field label="Teléfono" value={d.tel || ''} onChange={(v) => guardar({ tel: v })} />
