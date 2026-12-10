@@ -43,7 +43,7 @@ export const PASOS = {
   Titular: 'En este paso va quien será dueño de la marca. Si sos vos, tocá "El titular soy yo". También podés usar un titular guardado en este navegador.',
   'La marca': 'Escribí la denominación tal como querés registrarla. Si lleva logo, marcá "mixta": cambia la tasa. Podés agregar traducción o colores.',
   Clases: 'Elegí la clase por número y marcá las opciones que describen tu producto o servicio. Cada clase adicional se paga aparte. Si editás la descripción queda como "Personalizado".',
-  Representante: 'Indicá quién presenta: vos como titular, tu estudio u otro agente. También podés cargar prioridad extranjera.',
+  Representante: 'Indicá cómo presentás: por el estudio, como agente independiente, o sin número de agente (con carta poder o el propio titular). También podés cargar prioridad extranjera.',
   Revisar: 'Revisá los datos y el total. Al continuar queda en el carrito y pagás con la pasarela de Antel.',
   Inventores: 'Cargá a los inventores y al solicitante. Los datos del solicitante pueden coincidir con los del titular.',
   Autores: 'Cargá a todos los autores. Si hay varios titulares, agregalos aparte.',
