@@ -17,26 +17,28 @@ function Solicitar() {
 }
 
 function DatosEstudio() {
-  const { estudios, setEstudios, ctxEstudio: e, perm, perfil, quien } = useStore(); const puedeAdm = perm('admin')
+  const { estudios, setEstudios, ctxEstudio: e, perm, perfil, quien, agenteDe } = useStore(); const puedeAdm = perm('admin')
   const d = e.datos || {}; const poderes = d.poderes || []
-  const [n, setN] = useState({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); const [msg, setMsg] = useState('')
+  const [n, setN] = useState({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null, aFavor: 'estudio' }); const [msg, setMsg] = useState('')
   const guardar = (patch) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, datos: { ...(x.datos || {}), ...patch } } : x)))
   const agregar = () => { const m = !n.titular.trim() ? 'Falta el nombre del titular que otorga el poder.' : !n.archivo ? 'Falta el PDF del poder.' : poderError(n); if (m) { setMsg(m); return }
-    guardar({ poderes: [...poderes, { id: 'p' + Date.now(), ...n }] }); setN({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); setMsg('') }
+    guardar({ poderes: [...poderes, { id: 'p' + Date.now(), ...n }] }); setN({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null, aFavor: 'estudio' }); setMsg('') }
   return (<section className="card stack"><b>Datos del estudio</b>
-    <div className="muted small">Se precargan en cada presentación que hagas por el estudio. {!puedeAdm && 'Solo quien administra usuarios puede modificarlos.'}</div>
+    <div className="muted small">Se usan como domicilio, localidad, teléfono y correo del representante en cada presentación por el estudio. {!puedeAdm && 'Solo quien administra usuarios puede modificarlos.'}</div>
     <fieldset disabled={!puedeAdm} style={{ border: 0, padding: 0, margin: 0 }} className="stack">
       <Field label="Domicilio constituido en Uruguay" value={d.domUy || ''} onChange={(v) => guardar({ domUy: v })} />
       <Field label="Domicilio del estudio" value={d.dir || ''} onChange={(v) => guardar({ dir: v })} />
+      <Field label="Localidad" value={d.loc || ''} onChange={(v) => guardar({ loc: v })} /><div className="row"><Field label="Departamento" value={d.depto || ''} onChange={(v) => guardar({ depto: v })} /><Field label="Cód. postal" value={d.cp || ''} onChange={(v) => guardar({ cp: v })} /></div>
       <Field label="Teléfono" value={d.tel || ''} onChange={(v) => guardar({ tel: v })} />
       <Field label="Correo para notificaciones" value={d.email || ''} onChange={(v) => guardar({ email: v })} />
       <b>Poderes recibidos</b>
-      <div className="muted small">Cada poder lo otorga un titular al estudio. Cuando presentes algo para ese titular, lo reutilizamos mientras esté vigente (10 años).</div>
+      <div className="muted small">Cada poder lo otorga un titular al estudio o a uno de sus agentes. Cuando presentes algo para ese titular, lo reutilizamos mientras esté vigente (10 años).</div>
       {!poderes.length && <div className="muted small">Todavía no cargaste poderes.</div>}
-      {poderes.map((p) => { const v = !poderError({ fecha: p.fecha, firmaOk: p.firmaOk }); return (<div key={p.id} className="card row between wrap"><div><b>{p.titular}</b>{p.doc && <span className="muted"> · {p.doc}</span>}<div className={v ? 'muted small' : 'warn small'}>{v ? `Vigente hasta el ${venceEl(p.fecha)}` : 'Vencido'} · {p.archivo?.name}</div></div><button className="btnlink" onClick={() => guardar({ poderes: poderes.filter((x) => x.id !== p.id) })}>Quitar</button></div>) })}
+      {poderes.map((p) => { const v = !poderError({ fecha: p.fecha, firmaOk: p.firmaOk }); return (<div key={p.id} className="card row between wrap"><div><b>{p.titular}</b>{p.doc && <span className="muted"> · {p.doc}</span>}<div className={v ? 'muted small' : 'warn small'}>{v ? `Vigente hasta el ${venceEl(p.fecha)}` : 'Vencido'} · {p.archivo?.name} · {p.aFavor && p.aFavor !== 'estudio' ? `a favor de ${(e.miembros.find((m) => m.doc === p.aFavor) || {}).nombre || 'un agente'}` : 'a favor del estudio'}</div></div><button className="btnlink" onClick={() => guardar({ poderes: poderes.filter((x) => x.id !== p.id) })}>Quitar</button></div>) })}
       <div className="card stack"><b>Agregar un poder</b>
         <Field label="Titular que otorga el poder" value={n.titular} onChange={(v) => setN((x) => ({ ...x, titular: v }))} />
         <Field label="Documento o RUT del titular (opcional)" value={n.doc} onChange={(v) => setN((x) => ({ ...x, doc: v }))} />
+        <label className="lbl">Poder otorgado a<select value={n.aFavor} onChange={(x) => setN((y) => ({ ...y, aFavor: x.target.value }))} style={{ height: 48 }}><option value="estudio">El estudio</option>{e.miembros.filter((m) => m.estado === 'Activo' && agenteDe(m.doc)).map((m) => <option key={m.doc} value={m.doc}>{m.nombre} · agente Nº {agenteDe(m.doc).num}</option>)}</select></label>
         <FileField label="Poder firmado (PDF)" acepta="pdf" value={n.archivo} onPick={(v) => setN((x) => ({ ...x, archivo: v }))} />
         <PoderCampos value={n} onChange={(v) => setN((x) => ({ ...x, ...v }))} />
         <button className="btn2" onClick={agregar}>Guardar poder</button></div>
@@ -44,7 +46,8 @@ function DatosEstudio() {
 }
 
 function Miembros() {
-  const { estudios, setEstudios, ctxEstudio: e, perm, perfil, quien } = useStore()
+  const { estudios, setEstudios, ctxEstudio: e, perm, perfil, quien, agenteDe } = useStore()
+  const agentesEst = e.miembros.filter((m) => m.estado === 'Activo' && agenteDe(m.doc))
   const [inv, setInv] = useState(''); const [nom, setNom] = useState(''); const [pl, setPl] = useState('Asistente'); const [msg, setMsg] = useState('')
   const puedeAdm = perm('admin')
   const upd = (fn) => setEstudios(estudios.map((x) => (x.id === e.id ? { ...x, miembros: fn(x.miembros) } : x)))
@@ -59,8 +62,9 @@ function Miembros() {
     <div className="muted">Cada persona ingresa con su propio ID Uruguay y elige si actúa a título personal o por este estudio.{!puedeAdm && ' Solo quien tiene "Administrar usuarios" puede modificar esta lista.'}</div>
     {msg && <div className="warn card small">{msg}</div>}
     <div className="muted small">Si alguien deja el estudio, pierde el acceso pero los expedientes quedan con el estudio.</div>
-    {e.miembros.map((m) => (<section key={m.doc} className="card stack"><div className="row between wrap"><div><b>{quien(m.nombre)}{m.doc === YO.doc && ' (vos)'}</b><div className="muted">{m.doc === YO.doc ? (perfil.doc || m.doc) : m.doc}</div></div>
+    {e.miembros.map((m) => (<section key={m.doc} className="card stack"><div className="row between wrap"><div><b>{quien(m.nombre)}{m.doc === YO.doc && ' (vos)'}</b><div className="muted">{m.doc === YO.doc ? (perfil.doc || m.doc) : m.doc} · {agenteDe(m.doc) ? `agente Nº ${agenteDe(m.doc).num}` : 'sin número de agente'}</div></div>
       <span className={'chip ' + (m.estado === 'Activo' ? 'selsoft' : '')} style={{ width: 'auto' }}>{m.estado === 'Activo' ? 'Activo' : 'Invitación pendiente'}</span></div>
+      {!agenteDe(m.doc) && <label className="lbl">Agente responsable (figura como representante cuando esta persona presenta por el estudio)<select disabled={!puedeAdm} value={m.responsable || ''} onChange={(x) => upd((l) => l.map((y) => (y.doc === m.doc ? { ...y, responsable: x.target.value } : y)))} style={{ height: 48 }}><option value="">Sin asignar</option>{agentesEst.map((g) => <option key={g.doc} value={g.doc}>{g.nombre} · agente Nº {agenteDe(g.doc).num}</option>)}</select>{!m.responsable && <span className="warn small">Sin responsable no puede presentar por el estudio.</span>}</label>}
       <div className="row wrap">{PERMS.map(([k, t]) => <button key={k} disabled={!puedeAdm} className={'chip ' + (m.perms[k] ? 'sel' : '')} onClick={() => tg(m, k)}>{m.perms[k] ? '✓' : '+'} {t}</button>)}</div>
       {puedeAdm && <div className="row wrap">
         {m.estado === 'Invitado' && <button className="btn2 sm" onClick={() => upd((l) => l.map((x) => (x.doc === m.doc ? { ...x, estado: 'Activo' } : x)))}>Simular: la persona acepta</button>}

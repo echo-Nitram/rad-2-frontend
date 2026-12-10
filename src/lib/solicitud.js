@@ -12,7 +12,7 @@ const persona = (p) => ({ filas: filas([['Nombre', p.nombre], ['Documento', p.do
 const adj = (rot, m, unir = true, extra = {}) => (m && m.name ? { rot, id: m.id || null, name: m.name, size: m.size || 0, type: m.type || '', unir, ...extra } : null)
 const lista = (a) => a.filter(Boolean)
 // Representante con los mismos datos del formulario oficial; sin número de agente se aclara.
-const repFilas = (r) => (!r || r.propio ? [['Actúa', 'El propio titular']] : filas([['Nombre', r.nombre], ['Código de agente', r.cod || 'Sin número de agente'], ['Nacionalidad', r.nac], ['Domicilio', r.dir], ['País de residencia', r.pais], ['Código postal', r.cp], ['Teléfono/FAX', r.tel], ['Correo electrónico', r.email], ['Localidad', r.loc], ['Departamento o estado', r.depto], ['Documento', r.doc]]))
+const repFilas = (r) => (!r || r.propio ? [['Actúa', 'El propio titular']] : filas([['Nombre', r.nombre], ['Código de agente', r.cod || 'Sin número de agente'], ['Presenta (personal del estudio)', r.presenta], ['Nacionalidad', r.nac], ['Domicilio', r.dir], ['País de residencia', r.pais], ['Código postal', r.cp], ['Teléfono/FAX', r.tel], ['Correo electrónico', r.email], ['Localidad', r.loc], ['Departamento o estado', r.depto], ['Documento', r.doc]]))
 const poderFilas = (p) => (p?.fecha ? [['Fecha del poder', fechaES(p.fecha)], ['Vigente hasta', fechaES(venceEl(p.fecha))], ['Firma y lugar verificados', p.firmaOk ? 'Sí' : 'No']] : [])
 
 export function solMarca({ f, rep, tipoSigno = f.mixta ? 'Mixta' : 'Denominativa' }) {

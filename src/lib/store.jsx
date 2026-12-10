@@ -11,7 +11,7 @@ export const DRAFT_DIAS = 7
 // Datos de prueba: expedientes, carrito, avisos, borradores, titulares guardados, estudios y archivos. No toca el perfil, el idioma ni la configuración de administración.
 const DATOS_VER = '2026-12-08'
 export function reiniciarDatosPrueba() {
-  try { const ks = []; for (let i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); ks.forEach((k) => { if (/^(cart2|exps3|seq|avisos|audit|incidentes_v1|estudios_v2|notas_asist|ctx|asist_open|seq_esc)$/.test(k) || /^(draft:|titulares:)/.test(k)) localStorage.removeItem(k) }); localStorage.setItem('datos_ver', DATOS_VER) } catch {}
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); ks.forEach((k) => { if (/^(cart2|exps3|seq|avisos|audit|incidentes_v1|estudios_v3|notas_asist|ctx|asist_open|seq_esc)$/.test(k) || /^(draft:|titulares:)/.test(k)) localStorage.removeItem(k) }); localStorage.setItem('datos_ver', DATOS_VER) } catch {}
   try { sessionStorage.clear() } catch {}
   try { indexedDB.deleteDatabase('rad_archivos') } catch {} }
 try { if (localStorage.getItem('datos_ver') !== DATOS_VER) reiniciarDatosPrueba() } catch {}
@@ -43,10 +43,11 @@ export const PLANTILLAS = {
   Contador: { pagar: 1 },
 }
 const SEED = [
-  { id: 'e1', nombre: 'Estudio Ejemplo', rut: '210000000018', agente: '0000', estado: 'Aprobado', solicitante: YO.doc, miembros: [
+  { id: 'e1', nombre: 'Estudio Ejemplo', rut: '210000000018', agente: '0000', estado: 'Aprobado', solicitante: YO.doc, datos: { domUy: 'Rincón 400, Montevideo', dir: 'Rincón 400', loc: 'Montevideo', depto: 'Montevideo', cp: '11000', tel: '2915 0000', email: 'estudio.ejemplo@example.com', poderes: [] }, miembros: [
     { doc: YO.doc, nombre: 'Ana Pérez', perms: PLANTILLAS.Responsable, estado: 'Activo' },
-    { doc: '2.345.678-9', nombre: 'Luis Gómez', perms: PLANTILLAS.Asistente, estado: 'Activo' }] },
-  { id: 'e2', nombre: 'Estudio Norte', rut: '210000000019', agente: '0001', estado: 'Aprobado', solicitante: '3.456.789-0', miembros: [
+    { doc: '2.345.678-9', nombre: 'Luis Gómez', perms: PLANTILLAS.Asistente, estado: 'Activo' },
+    { doc: '4.567.890-1', nombre: 'Carla Sosa', perms: PLANTILLAS.Asistente, estado: 'Activo', responsable: YO.doc }] },
+  { id: 'e2', nombre: 'Estudio Norte', rut: '210000000019', agente: '0001', estado: 'Aprobado', solicitante: '3.456.789-0', datos: { domUy: 'Rambla 25 de Agosto 200, Montevideo', dir: 'Rambla 25 de Agosto 200', loc: 'Montevideo', depto: 'Montevideo', cp: '11000', tel: '2916 0001', email: 'estudio.norte@example.com', poderes: [] }, miembros: [
     { doc: '3.456.789-0', nombre: 'Marta Díaz', perms: PLANTILLAS.Responsable, estado: 'Activo' },
     { doc: YO.doc, nombre: 'Ana Pérez', perms: PLANTILLAS.Asistente, estado: 'Activo' }] },
 ]
@@ -89,7 +90,7 @@ export function Provider({ children }) {
   const [agentes, setAgentes] = useLocal('agentes_v1', AGENTES_DEF)
   const [audit, setAudit] = useLocal('audit', [])
   const log = (accion) => setAudit((a) => [{ t: new Date().toISOString(), u: (() => { try { const r = JSON.parse(localStorage.getItem('adminRole')); const u = JSON.parse(localStorage.getItem('adminUser') || 'null'); return r ? (u ? `${u.nombre} (${u.doc}) · ${r}` : 'funcionario · ' + r) : 'funcionario' } catch { return 'funcionario' } })(), accion }, ...a].slice(0, 1000))
-  const [estudios, setEstudios] = useLocal('estudios_v2', SEED)
+  const [estudios, setEstudios] = useLocal('estudios_v3', SEED)
   const [perfil, setPerfil] = useLocal('perfil_v1', { nombre: YO.nombre, doc: YO.doc, email: YO.email, tel: '', dir: '', pais: 'Uruguay', genero: '', foto: '' })
   const [ctx0, setCtx] = useLocal('ctx', 'personal')
   const misEstudios = estudios.filter((e) => e.estado === 'Aprobado' && e.miembros.some((m) => m.doc === YO.doc && m.estado === 'Activo'))
