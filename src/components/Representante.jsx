@@ -42,13 +42,13 @@ export default function Representante({ value, onChange, titularEsYo }) {
   const chip = (k, txt, extra) => <button type="button" className={'chip ' + (m === k ? 'sel' : '')} onClick={() => set({ modo: k })}>{txt}{extra}</button>
   return (<div className="stack"><b>¿Cómo presentás?</b>
     {ctxEstudio && <>{chip('estudio', `Por el estudio ${ctxEstudio.nombre}`)}
-      {m === 'estudio' && <div className="muted small">{miAgente ? <>Figurás vos: {perfil.nombre} · agente Nº {miAgente.num}. Domicilio, localidad, teléfono y correo son los del estudio.</> : responsable ? <>Sos personal del estudio sin número de agente. Figura tu agente responsable: {responsable.nombre} · agente Nº {responsable.num}, con los datos del estudio.</> : <span className="warn">El estudio todavía no te asignó un agente responsable. Pedile a quien administra el estudio que lo cargue.</span>}</div>}</>}
+      {m === 'estudio' && <div className="muted small">{miAgente ? <>Figurás vos: {perfil.nombre} · agente Nº {miAgente.num}. Domicilio, localidad, departamento, código postal, teléfono y correo son los del estudio. El nombre del estudio no figura como representante.</> : responsable ? <>Sos personal del estudio sin número de agente. Figura tu agente responsable: {responsable.nombre} · agente Nº {responsable.num}, con los datos del estudio.</> : <span className="warn">El estudio todavía no te asignó un agente responsable. Pedile a quien administra el estudio que lo cargue.</span>}</div>}</>}
     {miAgente && chip('indep', `Como agente independiente · agente Nº ${miAgente.num}`)}
     {m === 'indep' && <div className="muted small">Figurás vos con tus datos personales de contacto.{ctxEstudio ? ' Los expedientes igual quedan en el estudio.' : ''}</div>}
     {!miAgente && chip('sinnum', 'Como usuario sin número de agente')}
-    {m === 'sinnum' && <div className="muted small">Representás con carta poder y figurás sin código de agente. El número de agente lo asigna la DNPI y lo carga el administrador.</div>}
+    {m === 'sinnum' && <div className="muted small">Figurás con tus datos personales, sin código de agente, y presentás con carta poder. Si el titular es quien presenta, elegí "El titular, por sí mismo" y no hace falta carta poder.</div>}
     {chip('num', 'Otro agente, por su número')}
     {m === 'num' && <><Field label="N.º de agente" value={v.num} onChange={(x) => set({ modo: 'num', num: x })} />{v.num && (a ? <div className="ok small">✓ {a.nombre} · agente Nº {a.num}</div> : <div className="warn small">No existe un agente activo con ese número.</div>)}</>}
     <button type="button" className={'chip ' + (m === 'titular' ? 'sel' : '')} disabled={!titularEsYo} style={{ opacity: titularEsYo ? 1 : .5 }} onClick={() => set({ modo: 'titular' })}>El titular, por sí mismo</button>
-    {!titularEsYo && <div className="muted small">Disponible solo si sos el único titular.</div>}</div>)
+    {!titularEsYo ? <div className="muted small">Disponible solo si sos el único titular.</div> : m === 'titular' && <div className="muted small">Presentás vos como titular: no hace falta carta poder.</div>}</div>)
 }
