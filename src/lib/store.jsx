@@ -101,7 +101,7 @@ export function Provider({ children }) {
   const removeFromCart = (id) => setCart((c) => c.filter((x) => x.id !== id))
   const present = (items) => { const hoyISO = new Date().toISOString().slice(0, 10); // presenta y devuelve los números asignados, uno por trámite, separados por guion
     const nums = items.map((_, k) => String(seq + k)); setSeq(seq + items.length); const nEsc = items.filter((i) => i.tipo === 'Escrito').length; let ce = seqEsc; setSeqEsc(seqEsc + nEsc)
-    setExps((e) => [...items.map((i, k) => ({ n: nums[k], t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas, titulo: i.t, lineas: (i.lineas || []).map((l) => ({ label: l.label, ui: l.ui })), datos: i.datos, sol: i.sol, ref: i.ref, nbr: i.tipo === 'Escrito' ? ce++ : undefined, f: hoyISO, hist: [{ f: hoyISO, x: 'Presentado' }, ...(i.lineas?.some((l) => l.ui > 0) ? [{ f: hoyISO, x: 'Pago acreditado' }] : [])] })), ...e])
+    setExps((e) => [...items.map((i, k) => ({ n: nums[k], t: i.nombre || i.t, k: i.tipo, e: 'Presentado', p: '—', ctx, pago: i.lineas?.some((l) => l.ui > 0) ? 'Acreditado' : 'Sin costo', personas: i.personas, titulo: i.t, lineas: (i.lineas || []).map((l) => ({ label: l.label, ui: l.ui })), datos: i.datos, sol: i.sol, ref: i.ref, repRef: i.repRef, nbr: i.tipo === 'Escrito' ? ce++ : undefined, f: hoyISO, hist: [{ f: hoyISO, x: 'Presentado' }, ...(i.lineas?.some((l) => l.ui > 0) ? [{ f: hoyISO, x: 'Pago acreditado' }] : [])] })), ...e])
     return nums.join('-')
   }
   const quien = (n) => (n === YO.nombre ? (perfil.nombre || n) : n); const miDoc = perfil.doc || YO.doc

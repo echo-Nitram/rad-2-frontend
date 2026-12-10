@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useStore, reiniciarDatosPrueba } from '../lib/store.jsx'
 import { useLang } from '../lib/i18n.jsx'
-import { Field } from '../components/Wizard.jsx'
+import { Field, FileField } from '../components/Wizard.jsx'
+import PoderCampos, { poderError, venceEl } from '../components/PoderCampos.jsx'
 import TipoGenero from '../components/Persona.jsx'
 // Reduce la foto a 256 px y la guarda como JPEG (dataURL) para no llenar el almacenamiento.
 const reducir = (file) => new Promise((ok, no) => { const img = new Image(); const u = URL.createObjectURL(file)
@@ -23,8 +24,28 @@ export default function Perfil() {
       <Field label={t('Nacionalidad')} value={f.nac || ''} onChange={set('nac')} /><Field label={t('Localidad')} value={f.loc || ''} onChange={set('loc')} /><div className="row"><Field label={t('Departamento o estado')} value={f.estado || ''} onChange={set('estado')} /><Field label={t('Cód. postal')} value={f.cp || ''} onChange={set('cp')} /></div>
       <TipoGenero sinTipo genero={f.genero} onGenero={set('genero')} />
       <div className="soft stack"><b>{t('Agente de la propiedad industrial')}</b>{miAgente ? <div className="ok small">Número de agente: <b>{miAgente.num}</b>. Lo asignó la DNPI y figura como tu representante cuando presentás por otros.</div> : <div className="muted small">No tenés número de agente. Podés representar a un titular con carta poder, sin código de agente. El número lo asigna la DNPI por trámite administrativo y lo carga el administrador.</div>}</div></div>
+    {miAgente && <PoderesAgente />}
     <div className="muted small">{t('Tus datos se guardan en este navegador y se usan para precargar tus presentaciones.')}</div>
-    <button className="btn" onClick={() => { setPerfil(f); setMsg(t('Guardado ✓')) }}>{t('Guardar cambios')}</button>{msg && <div className="ok small" role="status">{msg}</div>}
+    <button className="btn" onClick={() => { setPerfil({ ...f, poderes: perfil.poderes || [] }); setMsg(t('Guardado ✓')) }}>{t('Guardar cambios')}</button>{msg && <div className="ok small" role="status">{msg}</div>}
     <section className="card stack"><h2>Datos de prueba</h2><div className="muted small">Borra los expedientes, el carrito, los avisos, los borradores y los archivos guardados en este navegador, y vuelve a cargar los ejemplos. Tu perfil y el idioma se mantienen.</div>
       {!rst ? <button className="btn2" onClick={() => setRst(true)}>Restablecer datos de prueba</button> : <div className="row wrap"><button className="btn" style={{ width: 'auto' }} onClick={() => { reiniciarDatosPrueba(); window.location.assign('/inicio') }}>Sí, borrar y volver a cargar</button><button className="btn2" style={{ width: 'auto' }} onClick={() => setRst(false)}>Cancelar</button></div>}</section></div>)
 }
+
+// Poderes que recibió el agente a título personal (sirven cuando presenta como agente independiente). También puede adjuntar uno puntual en cada solicitud.
+function PoderesAgente() {
+  const { perfil, setPerfil } = useStore(); const poderes = perfil.poderes || []
+  const [n, setN] = useState({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); const [msg, setMsg] = useState('')
+  const guardar = (l) => setPerfil({ ...perfil, poderes: l })
+  const agregar = () => { const m = !n.titular.trim() ? 'Falta el nombre del titular que otorga el poder.' : !n.archivo ? 'Falta el PDF del poder.' : poderError(n); if (m) { setMsg(m); return }
+    guardar([...poderes, { id: 'p' + Date.now(), ...n }]); setN({ titular: '', doc: '', fecha: '', firmaOk: false, archivo: null }); setMsg('') }
+  return (<section className="card stack"><b>Mis poderes como agente</b>
+    <div className="muted small">Los poderes que te otorgaron a vos. Los reutilizamos cuando presentás como agente independiente y el titular coincide, mientras estén vigentes (10 años). También podés adjuntar un poder puntual en cada solicitud.</div>
+    {!poderes.length && <div className="muted small">Todavía no cargaste poderes.</div>}
+    {poderes.map((p) => { const v = !poderError({ fecha: p.fecha, firmaOk: p.firmaOk }); return (<div key={p.id} className="card row between wrap"><div><b>{p.titular}</b>{p.doc && <span className="muted"> · {p.doc}</span>}<div className={v ? 'muted small' : 'warn small'}>{v ? `Vigente hasta el ${venceEl(p.fecha)}` : 'Vencido'} · {p.archivo?.name}</div></div><button className="btnlink" onClick={() => guardar(poderes.filter((x) => x.id !== p.id))}>Quitar</button></div>) })}
+    <div className="card stack"><b>Agregar un poder</b>
+      <Field label="Titular que otorga el poder" value={n.titular} onChange={(v) => setN((x) => ({ ...x, titular: v }))} />
+      <Field label="Documento del titular (opcional)" value={n.doc} onChange={(v) => setN((x) => ({ ...x, doc: v }))} />
+      <FileField label="Poder firmado (PDF)" acepta="pdf" value={n.archivo} onPick={(v) => setN((x) => ({ ...x, archivo: v }))} />
+      <PoderCampos value={n} onChange={(v) => setN((x) => ({ ...x, ...v }))} />
+      {msg && <div className="warn small">{msg}</div>}
+      <button className="btn2" onClick={agregar}>Guardar poder</button></div></section>) }

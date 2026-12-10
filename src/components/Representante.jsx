@@ -28,13 +28,21 @@ export function useRepresentante() {
     if (!ctxEstudio) return null
     if (miAgente) return { nombre: perfil.nombre, doc: perfil.doc, cod: miAgente.num, nac: perfil.nac, ...delEstudio }
     return responsable ? { nombre: responsable.nombre, doc: responsable.doc, cod: responsable.num, ...delEstudio, presenta: perfil.nombre } : null }
+  // Poderes guardados que sirven para esta forma de presentar: del estudio, del agente (propios) y, si el poder lo dice, los que alcanzan al personal.
+  const poderes = (v) => { const m = modoEf(v)
+    if (m === 'indep') return perfil.poderes || []
+    if (m !== 'estudio' || !ctxEstudio) return []
+    const l = ctxEstudio.datos?.poderes || []
+    return l.filter((p) => !p.aFavor || p.aFavor === 'estudio' || (miAgente ? dig(p.aFavor) === dig(YO.doc) : !!responsable && dig(p.aFavor) === dig(responsable.doc) && p.cubrePersonal)) }
+  // Vínculo para reasignar si cambia el agente responsable (solo personal sin número que presenta por el estudio).
+  const ref = (v) => (modoEf(v) === 'estudio' && !miAgente && responsable ? { estudio: ctxEstudio.id, presenta: YO.doc, resp: responsable.doc } : undefined)
   const error = (v, { titularEsYo }) => { const m = modoEf(v)
     return m === 'titular' && !titularEsYo ? 'Solo podés presentar "por sí mismo" si sos el único titular. Elegí quién te representa.'
       : m === 'num' && !agentePorNum(v.num) ? 'No existe un agente activo con ese número. Lo asigna la DNPI y lo carga el administrador.'
       : m === 'indep' && !miAgente ? 'No tenés número de agente. Presentá como usuario sin número de agente.'
       : m === 'estudio' && !ctxEstudio ? 'Elegí el estudio arriba, en "Actuando como".'
       : m === 'estudio' && !miAgente && !responsable ? 'El estudio todavía no te asignó un agente responsable. Pedile a quien administra el estudio que lo cargue en Estudios.' : '' }
-  return { perfil, miAgente, ctxEstudio, responsable, modoEf, datos, error, agentes, agentePorNum }
+  return { perfil, miAgente, ctxEstudio, responsable, modoEf, datos, poderes, ref, error, agentes, agentePorNum }
 }
 export default function Representante({ value, onChange, titularEsYo }) {
   const { perfil, miAgente, ctxEstudio, responsable, modoEf, agentePorNum } = useRepresentante()

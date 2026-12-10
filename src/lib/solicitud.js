@@ -88,4 +88,6 @@ export const SOL_EJEMPLOS = {
     { t: 'La marca', filas: filas([['Denominación', 'NAVEGA'], ['Tipo de signo', 'Denominativa'], ['Derechos sobre los términos', 'TODOS']]) },
     { t: 'Titulares', personas: [{ t: 'Titular', ...persona(personaSeed('Navega Servicios S.R.L.', '21 567890 0011', 'Rambla 25 de Agosto 100')) }] }, repEstudio('Estudio Norte'), clasesSeed(39, 'Transporte, embalaje y almacenamiento de mercancías; organización de viajes.')], adjuntos: [] },
 }
+// Cambia el agente que figura como representante en una solicitud ya presentada (nombre, código y documento).
+export const reasignarRep = (sol, r) => (!sol?.secciones ? sol : { ...sol, secciones: sol.secciones.map((s) => (s.t !== 'Representante' ? s : { ...s, filas: s.filas.map(([k, v]) => (k === 'Nombre' ? [k, r.nombre] : k === 'Código de agente' ? [k, r.cod || 'Sin número de agente'] : k === 'Documento' ? [k, r.doc] : [k, v])) })) })
 export const solDe = (x) => x.sol || SOL_EJEMPLOS[x.n] || solLegacy(x)
