@@ -11,6 +11,7 @@ export async function preguntar(historial, info) {
     const r = await fetch('/api/asistente', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
       body: JSON.stringify({ messages: historial, info: { ...info, agente: snapshot(), yo: (() => { try { const p = JSON.parse(localStorage.getItem('perfil_v1') || '{}'); return { nombre: p.nombre || YO.nombre, doc: p.doc || YO.doc, email: p.email || YO.email } } catch { return YO } })(), guia: (() => { try { return JSON.parse(localStorage.getItem('fuentes') || '{}').guia === 0 ? 0 : 1 } catch { return 1 } })() }, notas: leerNotas().map((n) => n.t) }) })
     clearTimeout(to)
+    if (r.status === 429) { const e = await r.json().catch(() => ({})); return { t: e.error || 'Hiciste muchas consultas seguidas. Esperá unos minutos.', ia: false, acciones: [] } }
     if (!r.ok) throw new Error('http ' + r.status)
     const j = await r.json(); if (!j.t) throw new Error('vacío')
     return { ...j, ia: true }

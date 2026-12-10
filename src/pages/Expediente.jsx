@@ -27,6 +27,8 @@ export default function Expediente() {
       <button className="btn" style={{ width: 'auto' }} disabled={pdfBusy} onClick={bajar}>{pdfBusy ? 'Generando…' : 'Descargar PDF'}</button></div>{pdfErr && <div className="warn card small" role="alert">{pdfErr}</div>}
       <SolicitudVista sol={sol} /></>}
     {L.length > 0 && <section className="card stack"><h2>Tasas</h2>{L.map((l, i) => <div key={i} className="row between"><span>{l.label}</span><span>{l.ui < 0 ? '−' : ''}$ {fmt(Math.abs(pesos(l.ui)))}</span></div>)}<div className="row between"><b>Total</b><b>$ {fmt(total)}</b></div></section>}
+    {(x.descRev || []).length > 0 && <section className="card stack"><h2>Descuentos</h2>{x.descRev.map((d) => <div key={d.id} className="row between wrap"><span>{d.nombre}{d.pct ? ` (${d.pct}%)` : ''}{d.adjunto ? <span className="muted small"> · {d.adjunto}</span> : null}</span><span className={'bdg ' + (d.estado === 'Aprobado' ? 'ok' : d.estado === 'En revisión' ? 'warn' : 'danger')}>{d.estado}</span></div>)}
+      {x.descRev.some((d) => d.estado === 'Diferencia a abonar') && <div className="warn card small">Un funcionario revisó el comprobante y el descuento no corresponde: hay una diferencia de tasa a abonar. Mirá tus notificaciones.</div>}</section>}
     <section className="card stack"><h2>Historial</h2>{[...hist].reverse().map((h, i) => <div key={i} className="row between"><span>{h.x}</span><span className="muted">{h.f ? fmtFecha(h.f) : 'fecha no registrada'}</span></div>)}
       <div className="muted small">Maqueta: en el sistema real el historial y el estado los informa IPAS.</div></section>
     <section className="card stack"><h2>Notificaciones y plazos</h2>{av.length ? av.map((a) => { const f = fechaDe(a.plazo); const dias = f ? diasHasta(f) : null

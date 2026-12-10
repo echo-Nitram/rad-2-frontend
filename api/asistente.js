@@ -64,8 +64,23 @@ const TOOLS = [
   { name: 'agregar_clase', description: 'Agrega una clase de Niza a la solicitud de marca abierta.', input_schema: { type: 'object', properties: { numero: { type: 'integer', minimum: 1, maximum: 45 }, opciones: { type: 'array', items: { type: 'string' }, description: 'Palabras clave para marcar opciones de la lista de la clase' }, descripcion_personalizada: { type: 'string' } }, required: ['numero'] } },
 ]
 const corto = (s, n) => String(s ?? '').slice(0, n)
+// Protección básica (la maqueta no tiene login): mismo origen, tope de tamaño y límite de uso por IP y por día.
+// Los contadores viven en la memoria de cada instancia: frenan abusos simples, no reemplazan el login con ID Uruguay del sistema real.
+const VENTANA = 10 * 60 * 1000, POR_VENTANA = Number(process.env.ASISTENTE_MAX_VENTANA) || 60, POR_DIA = Number(process.env.ASISTENTE_MAX_DIA) || 1500
+const usos = globalThis.__asistUsos || (globalThis.__asistUsos = { ip: new Map(), dia: { d: '', n: 0 } })
+const mismoOrigen = (req) => { const o = req.headers.origin || req.headers.referer || ''; if (!o) return false; try { const h = new URL(o).host; return h === req.headers.host || /^localhost(:\d+)?$/.test(h) } catch { return false } }
+const limite = (req) => { const ahora = Date.now(); const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim()
+  const hoy = new Date().toISOString().slice(0, 10); if (usos.dia.d !== hoy) usos.dia = { d: hoy, n: 0 }
+  if (usos.dia.n >= POR_DIA) return 'Se alcanzó el tope diario de consultas del asistente. Probá mañana.'
+  const l = (usos.ip.get(ip) || []).filter((t) => ahora - t < VENTANA); if (l.length >= POR_VENTANA) return 'Hiciste muchas consultas seguidas. Esperá unos minutos.'
+  l.push(ahora); usos.ip.set(ip, l); usos.dia.n++
+  if (usos.ip.size > 2000) for (const [k, v] of usos.ip) if (!v.some((t) => ahora - t < VENTANA)) usos.ip.delete(k)
+  return '' }
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST' })
+  if (!mismoOrigen(req)) return res.status(403).json({ error: 'origen no permitido' })
+  if (Number(req.headers['content-length'] || 0) > 3 * 1024 * 1024) return res.status(413).json({ error: 'mensaje demasiado grande' })
+  const lim = limite(req); if (lim) return res.status(429).json({ error: lim })
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
     const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: corto(m.content, 600) })).filter((m) => m.content)

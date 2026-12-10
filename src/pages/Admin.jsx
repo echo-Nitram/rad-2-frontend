@@ -10,7 +10,7 @@ import { TARIFARIO } from '../data/tarifario.js'
 const ROLES = ['Administrador', 'Editor del asistente']
 // Los examinadores trabajan en IPAS, no en RAD: no tienen rol acá.
 const EX = ['Administrador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
-const SECC = [['', 'Panel', null, 'Operación'], ['presentaciones', 'Presentaciones', EX, 'Operación'], ['sistemas', 'Estado de sistemas', ED, 'Operación'], ['simulador', 'Simulador de IPAS', EX, 'Operación'], ['tasas', 'Tasas y U.I.', AD, 'Contenido'], ['niza', 'Niza', ED, 'Contenido'], ['conocimiento', 'Asistente', ED, 'Contenido'], ['enlaces', 'Enlaces', ED, 'Contenido'], ['agentes', 'Agentes', AD, 'Personas'], ['usuarios', 'Estudios y usuarios', AD, 'Personas'], ['auditoria', 'Auditoría', AD, 'Control']]
+const SECC = [['', 'Panel', null, 'Operación'], ['presentaciones', 'Presentaciones', EX, 'Operación'], ['sistemas', 'Estado de sistemas', ED, 'Operación'], ['descuentos', 'Revisión de descuentos', EX, 'Operación'], ['estadisticas', 'Estadísticas', ED, 'Operación'], ['simulador', 'Simulador de IPAS', EX, 'Operación'], ['tasas', 'Tasas y U.I.', AD, 'Contenido'], ['niza', 'Niza', ED, 'Contenido'], ['conocimiento', 'Asistente', ED, 'Contenido'], ['enlaces', 'Enlaces', ED, 'Contenido'], ['agentes', 'Agentes', AD, 'Personas'], ['usuarios', 'Estudios y usuarios', AD, 'Personas'], ['auditoria', 'Auditoría', AD, 'Control']]
 const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado', 'Concedida']
 const FUNC0 = [{ doc: '3.111.222-3', nombre: 'Ana Torres', rol: 'Administrador', estado: 'Activo' }, { doc: '3.222.333-4', nombre: 'Luis Vega', rol: 'Editor del asistente', estado: 'Activo' }]
 const DOC_OK = (v) => /^\d{1,2}(\.?\d{3}){2}-?\d$/.test(v.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
@@ -40,7 +40,7 @@ function Panel() {
   const { allExps, allAvisos, estudios, sistemas } = useStore()
   const sinAbrir = allAvisos.filter((a) => a.estado === 'Sin abrir').length, porAprobar = estudios.filter((e) => e.estado === 'Pendiente').length, mal = sistemas.filter((x) => x.estado !== 'Operativo')
   const estados = [...new Set(allExps.map((x) => x.e))].map((e) => [e, allExps.filter((x) => x.e === e).length])
-  const atencion = [[porAprobar, 'Estudios por aprobar', '/admin/usuarios'], [mal.length, 'Sistemas con problemas', '/admin/sistemas'], [sinAbrir, 'Avisos sin abrir por los usuarios', '/admin/presentaciones']].filter(([n]) => n > 0)
+  const atencion = [[porAprobar, 'Estudios por aprobar', '/admin/usuarios'], [mal.length, 'Sistemas con problemas', '/admin/sistemas'], [sinAbrir, 'Avisos sin abrir por los usuarios', '/admin/presentaciones'], [allExps.flatMap((x) => x.descRev || []).filter((d) => d.estado === 'En revisión').length, 'Descuentos por revisar', '/admin/descuentos']].filter(([n]) => n > 0)
   return (<div className="stack"><div className="pagehead"><h1>Panel de funcionarios</h1><p className="muted">Resumen de lo que pasa en RAD.</p></div>
     <section className="stack" aria-labelledby="h-at"><h2 id="h-at">Requiere atención</h2>
       {atencion.length ? <div className="adm-grid">{atencion.map(([n, t, to]) => <Link key={t} to={to} className="adm-kpi warn"><span className="adm-num">{n}</span><span>{t}</span><span className="adm-go" aria-hidden="true">Ver →</span></Link>)}</div> : <div className="card ok-card">✓ Nada pendiente: sistemas operativos, sin estudios por aprobar.</div>}</section>
@@ -239,10 +239,51 @@ function Auditoria() {
     {L.map((a, i) => <div key={i} className="card"><div className="muted small">{new Date(a.t).toLocaleString('es-UY')} · {a.u}</div><div>{a.accion}</div></div>)}</div>)
 }
 
+// Estadísticas que pide el Plan Nacional de Propiedad Industrial 2026: tipo, estado, territorio, género, descuentos y tiempos.
+// Solo cuentan las presentaciones de esta maqueta, en este navegador. En el sistema real salen de IPAS y de la base de RAD.
+const deptoDe = (x) => { const r = []; (x.sol?.secciones || []).filter((s) => /titular|solicitante/i.test(s.t)).forEach((s) => (s.personas || [s]).forEach((p) => (p.filas || []).forEach(([k, v]) => { if (k === 'Departamento o estado' && v) r.push(v) }))); return r[0] || 'Sin dato' }
+const contar = (L, f) => { const m = {}; L.forEach((x) => { const k = f(x); m[k] = (m[k] || 0) + 1 }); return Object.entries(m).sort((a, b) => b[1] - a[1]) }
+const mesDe = (x) => (x.f || '').slice(0, 7) || 'Sin fecha'
+function Barras({ datos, total }) { return (<div className="stack" style={{ gap: 6 }}>{datos.map(([k, n]) => <div key={k}><div className="row between small"><span>{k}</span><b>{n} · {Math.round((100 * n) / (total || 1))} %</b></div><div className="bar" role="img" aria-label={`${k}: ${n}`}><i style={{ width: Math.round((100 * n) / (total || 1)) + '%' }} /></div></div>)}</div>) }
+function Estadisticas() {
+  const { allExps, estudios } = useStore(); const L = allExps; const D = L.flatMap((x) => (x.descRev || []).map((d) => ({ ...d, n: x.n })))
+  const tiempos = L.map((x) => { const h = (x.hist || []).filter((y) => y.f && /^Estado:/.test(y.x)); return x.f && h.length ? Math.round((new Date(h[0].f) - new Date(x.f)) / 864e5) : null }).filter((v) => v !== null && v >= 0)
+  const media = tiempos.length ? (tiempos.reduce((a, b) => a + b, 0) / tiempos.length).toFixed(1).replace('.', ',') : '—'
+  const T = [['Por tipo', contar(L, (x) => x.k || 'Otro')], ['Por estado', contar(L, (x) => x.e)], ['Por departamento del titular', contar(L, deptoDe)], ['Por mes de presentación', contar(L, mesDe).sort((a, b) => a[0].localeCompare(b[0]))], ['Por origen', contar(L, (x) => (x.ctx === 'personal' ? 'Cuenta personal' : 'Estudio'))]]
+  const csv = () => { const fila = (a) => a.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(','); const t = [fila(['Expediente', 'Título', 'Tipo', 'Estado', 'Presentado', 'Origen', 'Departamento', 'Pago', 'Descuentos']), ...L.map((x) => fila([x.n, x.t, x.k, x.e, x.f || '', dueno(x.ctx, estudios), deptoDe(x), x.pago || '', (x.descRev || []).map((d) => d.nombre + ' (' + d.estado + ')').join('; ')]))].join('\n')
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv;charset=utf-8' })); a.download = 'estadisticas-rad.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+  return (<div className="stack"><div className="pagehead"><h1>Estadísticas</h1><p className="muted">Lo que pide el Plan Nacional de Propiedad Industrial 2026: tipo de trámite, territorio, género, uso de descuentos y tiempos.</p></div>
+    <div className="adm-grid"><div className="adm-kpi"><span className="adm-num">{L.length}</span><span>Presentaciones</span></div><div className="adm-kpi"><span className="adm-num">{D.length}</span><span>Con descuento</span></div><div className="adm-kpi"><span className="adm-num">{media}</span><span>Días hasta el primer estado</span></div><div className="adm-kpi"><span className="adm-num">{estudios.length}</span><span>Estudios</span></div></div>
+    {!L.length ? <div className="card muted">Todavía no hay presentaciones.</div> : <>{T.map(([t, d]) => <section key={t} className="card stack"><h2>{t}</h2><Barras datos={d} total={L.length} /></section>)}
+      <section className="card stack"><h2>Descuentos usados</h2>{D.length ? <><Barras datos={contar(D, (d) => d.nombre)} total={D.length} /><div className="muted small">Estado de la revisión: {contar(D, (d) => d.estado).map(([k, n]) => `${k} ${n}`).join(' · ')}</div></> : <div className="muted small">Todavía no se usó ningún descuento.</div>}</section>
+      <section className="card stack"><h2>Género de las personas</h2><GeneroResumen /></section></>}
+    <div className="muted small">Falta capturar el tamaño de empresa (hoy solo se infiere por el descuento Pyme). Tiempos de tramitación reales: los informa IPAS.</div>
+    <div><button className="btn2" onClick={csv} disabled={!L.length}>Descargar CSV</button></div></div>)
+}
+
+function RevisionDescuentos() {
+  const { allExps, setAllExps, allAvisos, setAvisos, estudios, log } = useStore(); const [f, setF] = useState('En revisión'); const [msg, setMsg] = useState('')
+  const filas = allExps.flatMap((x) => (x.descRev || []).map((d) => ({ x, d })))
+  const V = filas.filter(({ d }) => f === 'Todos' || d.estado === f)
+  const hoy = new Date().toISOString().slice(0, 10)
+  const resolver = ({ x, d }, estado) => {
+    const hx = estado === 'Aprobado' ? `Descuento "${d.nombre}" aprobado` : `Descuento "${d.nombre}" no corresponde: diferencia a abonar`
+    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, descRev: y.descRev.map((z) => (z.id === d.id ? { ...z, estado } : z)), hist: [...(y.hist || []), { f: hoy, x: hx }] } : y)))
+    if (estado !== 'Aprobado') setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: 'Diferencia de tasa', t: `Diferencia de tasa por descuento · ${x.n} · ${x.t}`, plazo: addBiz(10), estado: 'Sin abrir' }, ...allAvisos])
+    log(`Revisión de descuentos · expediente ${x.n}: "${d.nombre}" ${estado.toLowerCase()}`); setMsg(estado === 'Aprobado' ? `Aprobado el descuento del expediente ${x.n}.` : `Se notificó al titular de ${x.n}: diferencia a abonar (10 días hábiles).`) }
+  return (<div className="stack"><div className="pagehead"><h1>Revisión de descuentos</h1><p className="muted">Los usuarios adjuntan el comprobante y el descuento se aplica de inmediato. Acá un funcionario lo revisa: lo aprueba o pide abonar la diferencia.</p></div>
+    <div className="row wrap">{['En revisión', 'Aprobado', 'Diferencia a abonar', 'Todos'].map((n) => <button key={n} className={'chip ' + (f === n ? 'sel' : '')} onClick={() => { setF(n); setMsg('') }}>{n} ({n === 'Todos' ? filas.length : filas.filter(({ d }) => d.estado === n).length})</button>)}</div>
+    {msg && <div className="soft" role="status">{msg}</div>}
+    {V.map(({ x, d }) => <section key={x.n + d.id} className="card stack"><div className="row between wrap"><div><b>{d.nombre}{d.pct ? ` · ${d.pct}%` : ''}</b><div className="muted small">Expediente <Link to={'/expediente/' + x.n} className="lnk">{x.n} · {x.t}</Link> · {dueno(x.ctx, estudios)}{x.f ? ' · presentado ' + x.f : ''}</div></div><span className={'bdg ' + (d.estado === 'Aprobado' ? 'ok' : d.estado === 'En revisión' ? 'warn' : 'danger')}>{d.estado}</span></div>
+      <div className="row between wrap small"><span className="muted">Documento del titular</span><b>{d.doc || '—'}</b></div><div className="row between wrap small"><span className="muted">Comprobante</span><b>{d.adjunto || 'verificación DINAPYME'}</b></div>
+      {d.estado === 'En revisión' && <div className="row wrap"><button className="btn" style={{ width: 'auto' }} onClick={() => resolver({ x, d }, 'Aprobado')}>Aprobar</button><button className="btn2" onClick={() => resolver({ x, d }, 'Diferencia a abonar')}>No corresponde: pedir diferencia</button></div>}</section>)}
+    {!V.length && <div className="card muted">No hay descuentos {f === 'Todos' ? 'presentados' : 'en estado «' + f + '»'}.</div>}</div>)
+}
+
 const Sin = () => <div className="card warn">Tu rol no tiene acceso a esta sección.</div>
 
 export default function Admin() {
-  const [rol0, setRol] = useLocal('adminRole', null); const { log, estudios, sistemas } = useStore(); const rol = ROLES.includes(rol0) ? rol0 : null; const nav = { usuarios: estudios.filter((e) => e.estado === 'Pendiente').length, sistemas: sistemas.filter((x) => x.estado !== 'Operativo').length }
+  const [rol0, setRol] = useLocal('adminRole', null); const { log, estudios, sistemas, allExps } = useStore(); const rol = ROLES.includes(rol0) ? rol0 : null; const nav = { usuarios: estudios.filter((e) => e.estado === 'Pendiente').length, sistemas: sistemas.filter((x) => x.estado !== 'Operativo').length, descuentos: allExps.flatMap((x) => x.descRev || []).filter((d) => d.estado === 'En revisión').length }
   const entrar = (r) => { const u = FUNC0.find((x) => x.rol === r); try { localStorage.setItem('adminUser', JSON.stringify({ doc: u.doc, nombre: u.nombre })) } catch {} setRol(r); log('Ingreso al área de administración como ' + r) }
   const salir = () => { log('Salida del área de administración'); try { localStorage.removeItem('adminUser') } catch {} setRol(null) }
   if (!rol) return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span></header><main className="page"><Ingreso onLogin={entrar} /></main></>)
@@ -250,7 +291,7 @@ export default function Admin() {
   return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span><span className="lang">{rol} · <button className="btnlink" onClick={salir}>Salir</button></span></header>
     <AlertaSistemas /><div className="adm-shell"><nav className="tabs adm-nav" aria-label="Secciones de administración">{ok.map(([to, t, , g], i) => <React.Fragment key={to}>{(i === 0 || ok[i - 1][3] !== g) && <div className="adm-grp" aria-hidden="true">{g}</div>}<NavLink end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}{nav[to] > 0 && <span className="adm-n" aria-label={nav[to] + ' pendientes'}>{nav[to]}</span>}</NavLink></React.Fragment>)}</nav>
     <main className="page adm-main"><Routes><Route index element={<Panel />} />
-      <Route path="presentaciones" element={G('presentaciones', <Presentaciones />)} /><Route path="simulador" element={G('simulador', <Simulador />)} />
+      <Route path="presentaciones" element={G('presentaciones', <Presentaciones />)} /><Route path="estadisticas" element={G('estadisticas', <Estadisticas />)} /><Route path="descuentos" element={G('descuentos', <RevisionDescuentos />)} /><Route path="simulador" element={G('simulador', <Simulador />)} />
       <Route path="tasas" element={G('tasas', <Tasas />)} /><Route path="niza" element={G('niza', <Niza />)} /><Route path="conocimiento" element={G('conocimiento', <Conocimiento />)} />
       <Route path="enlaces" element={G('enlaces', <Enlaces />)} /><Route path="agentes" element={G('agentes', <Agentes />)} /><Route path="usuarios" element={G('usuarios', <Usuarios />)} /><Route path="sistemas" element={G('sistemas', <Sistemas />)} /><Route path="auditoria" element={G('auditoria', <Auditoria />)} /></Routes></main></div></>)
 }
