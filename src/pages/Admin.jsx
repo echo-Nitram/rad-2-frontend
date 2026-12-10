@@ -40,10 +40,13 @@ function Panel() {
   const { allExps, allAvisos, estudios, sistemas } = useStore()
   const sinAbrir = allAvisos.filter((a) => a.estado === 'Sin abrir').length, porAprobar = estudios.filter((e) => e.estado === 'Pendiente').length, mal = sistemas.filter((x) => x.estado !== 'Operativo')
   const estados = [...new Set(allExps.map((x) => x.e))].map((e) => [e, allExps.filter((x) => x.e === e).length])
-  const atencion = [[porAprobar, 'Estudios por aprobar', '/admin/usuarios'], [mal.length, 'Sistemas con problemas', '/admin/sistemas'], [sinAbrir, 'Avisos sin abrir por los usuarios', '/admin/presentaciones'], [allExps.flatMap((x) => x.descRev || []).filter((d) => d.estado === 'En revisión').length, 'Descuentos por revisar', '/admin/descuentos']].filter(([n]) => n > 0)
+  const atencionBase = [[allExps.flatMap((x) => x.descRev || []).filter((d) => d.estado === 'En revisión').length, 'Descuentos por revisar', '/admin/descuentos'], [porAprobar, 'Estudios por aprobar', '/admin/usuarios'], [mal.length, 'Sistemas con problemas', '/admin/sistemas'], [sinAbrir, 'Avisos sin abrir por los usuarios', '/admin/presentaciones']]
+  const atencion = atencionBase.filter(([n]) => n > 0)
+  const kpis = [[allExps.length, 'Presentaciones en total', '/admin/presentaciones'], ...atencionBase]
   return (<div className="stack"><div className="pagehead"><h1>Panel de funcionarios</h1><p className="muted">Resumen de lo que pasa en RAD.</p></div>
     <section className="stack" aria-labelledby="h-at"><h2 id="h-at">Requiere atención</h2>
-      {atencion.length ? <div className="adm-grid">{atencion.map(([n, t, to]) => <Link key={t} to={to} className="adm-kpi warn"><span className="adm-num">{n}</span><span>{t}</span><span className="adm-go" aria-hidden="true">Ver →</span></Link>)}</div> : <div className="card ok-card">✓ Nada pendiente: sistemas operativos, sin estudios por aprobar.</div>}</section>
+      <div className="adm-grid">{kpis.map(([n, t, to]) => <Link key={t} to={to} className={'adm-kpi ' + (t.startsWith('Presentaciones') ? '' : n > 0 ? 'warn' : 'cero')}><span className="adm-num">{n}</span><span>{t}</span><span className="adm-go" aria-hidden="true">Ver →</span></Link>)}</div>
+      {!atencion.length && <div className="card ok-card">✓ Nada pendiente: sistemas operativos, sin estudios por aprobar.</div>}</section>
     <section className="stack" aria-labelledby="h-pr"><div className="row between wrap"><h2 id="h-pr">Presentaciones por estado</h2><Link to="/admin/presentaciones" className="lnk">Ver todas ({allExps.length})</Link></div>
       {estados.length ? <div className="adm-grid">{estados.map(([e, n]) => <Link key={e} to={'/admin/presentaciones?estado=' + encodeURIComponent(e)} className="adm-kpi"><span className="adm-num">{n}</span><span>{e}</span></Link>)}</div> : <div className="card muted">Todavía no hay presentaciones.</div>}</section>
     <section className="stack"><h2>Sistemas y valores</h2><SistemasResumen />
@@ -54,8 +57,11 @@ function Panel() {
 function Presentaciones() {
   const { allExps, estudios } = useStore()
   const [spp] = useSearchParams(); const [f, setF] = useState(spp.get('estado') || 'Todos'); const [q, setQ] = useState(''); const [sel, setSel] = useState(null)
+  const [ord, setOrd] = useState({ k: 'n', d: 1 })
   const estados = [...new Set(allExps.map((x) => x.e))]
   const list = allExps.filter((x) => (f === 'Todos' || x.e === f) && (!q || `${x.n} ${claveDe(x, allExps)} ${x.t} ${x.k} ${dueno(x.ctx, estudios)}`.toLowerCase().includes(q.toLowerCase())))
+  const val = (x, k) => (k === 'd' ? dueno(x.ctx, estudios) : String(x[k] || ''))
+  const ordenada = [...list].sort((a, b) => val(a, ord.k).localeCompare(val(b, ord.k), 'es', { numeric: true }) * ord.d)
   if (sel) { const x = allExps.find((y) => y.n === sel)
     return (<div className="stack"><button className="lnk btnlink" onClick={() => setSel(null)}>← Volver al listado</button>
       <section className="card stack"><h1>{x.n} · {x.t}</h1><div className="muted">{claveDe(x, allExps)} · {x.k} · {dueno(x.ctx, estudios)}</div>
@@ -65,8 +71,10 @@ function Presentaciones() {
         <div className="soft small">Esta pantalla es solo de consulta. El examen y los cambios de estado se hacen en IPAS, que le avisa a RAD.</div></section></div>) }
   return (<div className="stack"><div className="pagehead"><h1>Presentaciones</h1><p className="muted">Solo consulta: el estado y el examen salen de IPAS.</p></div>
     <input aria-label="Buscar presentación" placeholder="Buscar por número, nombre, tipo o titular" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="row wrap" role="group" aria-label="Filtrar por estado">{['Todos', ...estados].map((s) => <button key={s} aria-pressed={f === s} className={'chip sm2 ' + (f === s ? 'sel' : '')} onClick={() => setF(s)}>{s}{s !== 'Todos' ? ` · ${allExps.filter((x) => x.e === s).length}` : ` · ${allExps.length}`}</button>)}</div><div className="muted small" role="status">{list.length} presentación(es)</div>
-    {list.map((x) => <button key={x.n} className="card left row between" onClick={() => setSel(x.n)}><div><b>{x.n} · {x.t}</b><div className="muted">{claveDe(x, allExps)} · {x.k} · {dueno(x.ctx, estudios)}</div></div><Estado e={x.e} /></button>)}
+    <div className="row wrap" role="group" aria-label="Filtrar por estado">{['Todos', ...estados].map((s) => <button key={s} aria-pressed={f === s} className={'chip sm2 ' + (f === s ? 'sel' : '')} onClick={() => setF(s)}>{s}{s !== 'Todos' ? ` · ${allExps.filter((x) => x.e === s).length}` : ` · ${allExps.length}`}</button>)}</div><div className="muted small" role="status">{list.length === 1 ? '1 presentación' : list.length + ' presentaciones'}</div>
+    <table className="ptabla"><caption className="sr-m">Presentaciones</caption><thead><tr>{[['n', 'N.º'], ['t', 'Nombre'], ['k', 'Tipo'], ['d', 'Titular o estudio'], ['e', 'Estado']].map(([k, l]) => <th key={k} scope="col" aria-sort={ord.k === k ? (ord.d > 0 ? 'ascending' : 'descending') : 'none'}><button onClick={() => setOrd({ k, d: ord.k === k ? -ord.d : 1 })}>{l}<span aria-hidden="true">{ord.k === k ? (ord.d > 0 ? ' ▲' : ' ▼') : ''}</span></button></th>)}</tr></thead>
+      <tbody>{ordenada.map((x) => <tr key={x.n} onClick={() => setSel(x.n)}><td className="nw"><button className="btnlink" onClick={(ev) => { ev.stopPropagation(); setSel(x.n) }}>{x.n}</button></td><td translate="no">{x.t}</td><td>{x.k}</td><td>{dueno(x.ctx, estudios)}</td><td><Estado e={x.e} /></td></tr>)}</tbody></table>
+    <div className="pcards">{list.map((x) => <button key={x.n} className="card left row between" onClick={() => setSel(x.n)}><div><b>{x.n} · {x.t}</b><div className="muted">{claveDe(x, allExps)} · {x.k} · {dueno(x.ctx, estudios)}</div></div><Estado e={x.e} /></button>)}</div>
     {!list.length && <div className="card muted">No hay presentaciones con ese filtro.</div>}</div>)
 }
 
@@ -119,7 +127,7 @@ function Tasas() {
   return (<div className="stack"><h1>Tasas y U.I.</h1><div className="muted">Tarifario oficial al 1/12/2026 ({TARIFARIO.length} conceptos). Las tasas se guardan en U.I. y vienen de SPO; acá se ven en pesos con el valor vigente (solo lectura en esta maqueta).</div>
     <label className="lbl">Probar con otro valor de U.I.<input type="number" step="0.0001" value={ui} onChange={(e) => setUi(parseFloat(e.target.value) || 0)} /></label>
     <div className="row wrap"><input aria-label="Buscar tasa" placeholder="Buscar tasa: renovación, anualidad, certificado…" value={q} onChange={(e) => setQ(e.target.value)} />{['Todas', 'Marcas', 'Patentes', 'Boletín e impresos'].map((a) => <button key={a} className={'chip ' + (area === a ? 'selsoft' : '')} onClick={() => setArea(a)}>{a}</button>)}</div>
-    {grupos.map((g) => <div key={g} className="card stack"><b>{g}</b>{L.filter((t) => t.grupo === g).map((t) => <div key={t.id} className="row between small"><div><span className="muted">{t.id}</span> {t.concepto}<div className="muted">{t.ui === null ? 'Exonerado' : fmtUI(t.ui)}</div></div><b>{t.ui === null ? 'Exonerado' : `$ ${fmt(Math.round(t.ui * ui * 100) / 100)}`}</b></div>)}</div>)}
+    {grupos.map((g) => <div key={g} className="card stack"><b>{g}</b>{L.filter((t) => t.grupo === g).map((t) => <div key={t.id} className="row between small"><div><span className="muted">{t.id}</span> {t.concepto}<div className="muted">{t.ui === null ? 'Exonerado' : fmtUI(t.ui)}</div></div><b>{t.ui === null ? 'Exonerado' : `$\u00a0${fmt(Math.round(t.ui * ui * 100) / 100)}`}</b></div>)}</div>)}
     {!grupos.length && <div className="muted">No hay tasas con ese filtro.</div>}
     <Descuentos />
     <div className="warn card small">Pendiente de corregir en SPO: el concepto 61 figura con 1569,44382 U.I. y la tabla oficial dice 1569,44982.</div></div>)
@@ -283,13 +291,13 @@ function RevisionDescuentos() {
 const Sin = () => <div className="card warn">Tu rol no tiene acceso a esta sección.</div>
 
 export default function Admin() {
-  const [rol0, setRol] = useLocal('adminRole', null); const { log, estudios, sistemas, allExps } = useStore(); const rol = ROLES.includes(rol0) ? rol0 : null; const nav = { usuarios: estudios.filter((e) => e.estado === 'Pendiente').length, sistemas: sistemas.filter((x) => x.estado !== 'Operativo').length, descuentos: allExps.flatMap((x) => x.descRev || []).filter((d) => d.estado === 'En revisión').length }
+  const [menu, setMenu] = useState(false); const [rol0, setRol] = useLocal('adminRole', null); const { log, estudios, sistemas, allExps } = useStore(); const rol = ROLES.includes(rol0) ? rol0 : null; const nav = { usuarios: estudios.filter((e) => e.estado === 'Pendiente').length, sistemas: sistemas.filter((x) => x.estado !== 'Operativo').length, descuentos: allExps.flatMap((x) => x.descRev || []).filter((d) => d.estado === 'En revisión').length }
   const entrar = (r) => { const u = FUNC0.find((x) => x.rol === r); try { localStorage.setItem('adminUser', JSON.stringify({ doc: u.doc, nombre: u.nombre })) } catch {} setRol(r); log('Ingreso al área de administración como ' + r) }
   const salir = () => { log('Salida del área de administración'); try { localStorage.removeItem('adminUser') } catch {} setRol(null) }
   if (!rol) return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span></header><main className="page"><Ingreso onLogin={entrar} /></main></>)
   const ok = SECC.filter(([, , r]) => !r || r.includes(rol)); const G = (k, el) => (ok.some(([x]) => x === k) ? el : <Sin />)
   return (<><header className="top adm"><span className="brand">RAD · Administración DNPI</span><span className="lang">{rol} · <button className="btnlink" onClick={salir}>Salir</button></span></header>
-    <AlertaSistemas /><div className="adm-shell"><nav className="tabs adm-nav" aria-label="Secciones de administración">{ok.map(([to, t, , g], i) => <React.Fragment key={to}>{(i === 0 || ok[i - 1][3] !== g) && <div className="adm-grp" aria-hidden="true">{g}</div>}<NavLink end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}{nav[to] > 0 && <span className="adm-n" aria-label={nav[to] + ' pendientes'}>{nav[to]}</span>}</NavLink></React.Fragment>)}</nav>
+    <AlertaSistemas /><div className="adm-shell"><button className="adm-menu" aria-expanded={menu} aria-controls="adm-nav" onClick={() => setMenu(!menu)}><span>Menú de administración</span><span aria-hidden="true">{menu ? '▲' : '▼'}</span></button><nav id="adm-nav" className={'tabs adm-nav ' + (menu ? 'abierto' : 'cerrado')} onClick={() => setMenu(false)} aria-label="Secciones de administración">{ok.map(([to, t, , g], i) => <React.Fragment key={to}>{(i === 0 || ok[i - 1][3] !== g) && <div className="adm-grp" aria-hidden="true">{g}</div>}<NavLink end={to === ''} to={'/admin/' + to} className={({ isActive }) => (isActive ? 'on' : '')}>{t}{nav[to] > 0 && <span className="adm-n" aria-label={nav[to] + ' pendientes'}>{nav[to]}</span>}</NavLink></React.Fragment>)}</nav>
     <main className="page adm-main"><Routes><Route index element={<Panel />} />
       <Route path="presentaciones" element={G('presentaciones', <Presentaciones />)} /><Route path="estadisticas" element={G('estadisticas', <Estadisticas />)} /><Route path="descuentos" element={G('descuentos', <RevisionDescuentos />)} /><Route path="simulador" element={G('simulador', <Simulador />)} />
       <Route path="tasas" element={G('tasas', <Tasas />)} /><Route path="niza" element={G('niza', <Niza />)} /><Route path="conocimiento" element={G('conocimiento', <Conocimiento />)} />

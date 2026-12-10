@@ -59,7 +59,7 @@ export default function Marca() {
       <Field label="Términos sobre los que se reivindican derechos (podés poner TODOS)" value={f.terminos} onChange={set('terminos')} />
       <Field label="Traducción o transliteración (si corresponde)" value={f.trad} onChange={set('trad')} />
       <label className="lbl">Observaciones<textarea value={f.obs} onChange={(e) => set('obs')(e.target.value)} /></label></> },
-    { name: 'Clases', title: 'Clases de Niza', check: eCl, body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$ {fmt(totalPesos(lineas))}</div></div>} /> },
+    { name: 'Clases', title: 'Clases de Niza', check: eCl, body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$&nbsp;{fmt(totalPesos(lineas))}</div></div>} /> },
     { name: 'Representante', title: 'Representante y prioridad', check: eRep, body: <>
       <Representante value={f.rep} onChange={set('rep')} titularEsYo={titularEsYo} />
       <Field label="Domicilio constituido en Uruguay (obligatorio)" value={f.domUy} onChange={set('domUy')} ph="Calle, número, departamento" />
@@ -69,9 +69,9 @@ export default function Marca() {
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>
       {[['Titular', f.titular || '—'], ['Marca', nom], ['Tipo', tipoSigno], ['Clases', f.clases.length], ...f.clases.map((c) => ['Clase ' + c.n, descripcion(c) || 'Falta la descripción']), ['Presenta', f.rep.modo === 'titular' ? 'El titular, por sí mismo' : (R.datos(f.rep)?.nombre || '—') + (R.datos(f.rep)?.cod ? ' · agente Nº ' + R.datos(f.rep).cod : ' · sin número de agente')]].map(([a, b]) => <div key={a} className="row between"><span className="muted">{a}</span><b>{b}</b></div>)}
       <Descuentos doc={f.doc} value={f.descs} onChange={(v) => setF((x) => ({ ...x, descs: v }))} lineas={base} />
-      {lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$ {fmt(pesos(l.ui))}</span></div>)}
+      {lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$&nbsp;{fmt(pesos(l.ui))}</span></div>)}
       {err && <div className="warn card small">{err}</div>}
-      <Total>$ {fmt(totalPesos(lineas))}</Total></> },
+      <Total>$&nbsp;{fmt(totalPesos(lineas))}</Total></> },
   ]
   const finish = () => { const f0 = [[0, eTit()], [1, eMarca()], [2, eCl()], [3, eRep()]].find(([, m]) => m); if (f0) { setErr(f0[1]); setStep(f0[0]); return }
     setErr('');

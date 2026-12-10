@@ -18,22 +18,25 @@ export default function Expediente() {
   const sol = solDe(x); const bajar = async () => { setPdfErr(''); setPdfBusy(true); try { await descargarPdf(x, { quien }) } catch (e) { setPdfErr('No pude armar el PDF: ' + (e.message || 'error')) } setPdfBusy(false) }
   const L = x.lineas || []; const total = L.reduce((a, l) => a + pesos(l.ui), 0); const d = x.datos || {}
   const hist = x.hist?.length ? x.hist : [{ x: 'Presentado' }, ...(x.pago === 'Acreditado' ? [{ x: 'Pago acreditado' }] : []), ...(x.e && x.e !== 'Presentado' ? [{ x: 'Estado: ' + x.e }] : [])]; const pers = (x.personas || []).reduce((m, p) => { m[p.rol] = (m[p.rol] || 0) + 1; return m }, {})
-  return (<div className="narrow stack"><Link to="/inicio" className="lnk">← Volver a mis expedientes</Link>
-    <div className="row between wrap"><div><h1 style={{ margin: 0 }}>{x.n} · {x.t}</h1><div className="muted" title="Clave del trámite en IPAS">{claveDe(x, allExps)}</div></div><Estado e={x.e} /></div>
-    <section className="card stack"><h2>Estado del trámite</h2>
+  const dos = !x.ref
+  return (<div className={'exp2' + (dos ? ' dos' : '')}><div className="hd stack"><Link to="/inicio" className="lnk">← Volver a mis expedientes</Link>
+    <div className="row between wrap"><div><h1 style={{ margin: 0 }}><span translate="no">{x.n} · {x.t}</span></h1><div className="muted" title="Clave del trámite en IPAS">{claveDe(x, allExps)}</div></div><Estado e={x.e} /></div></div>
+    <section className="c1 card stack"><h2>Estado del trámite</h2>
       <F k="Tipo" v={x.k} />{x.k === 'Escrito' && <F k="Código del escrito" v={x.datos?.codigo} />}<F k="Presentado el" v={x.f ? fmtFecha(x.f) : ''} /><F k="Pago" v={x.pago} /><F k="Plazo vigente" v={x.p && x.p !== '—' ? x.p : ''} />
       {x.ref && <div className="row between"><span className="muted">Sobre el expediente</span><Link to={'/expediente/' + x.ref} className="lnk">{x.ref} · {claveDe(allExps.find((y) => y.n === x.ref) || { n: x.ref, k: '' }, allExps)}</Link></div>}</section>
-    {x.ref ? null : <><div className="card row between wrap pdfbar"><div><b>Solicitud completa en PDF</b><div className="muted small">Un solo archivo con todos los datos de la solicitud{(sol.adjuntos || []).some((a) => a.unir) ? ' y los documentos adjuntos' : ''}.</div></div>
+    {x.ref ? null : <div className="c2"><div className="card row between wrap pdfbar"><div><b>Solicitud completa en PDF</b><div className="muted small">Un solo archivo con todos los datos de la solicitud{(sol.adjuntos || []).some((a) => a.unir) ? ' y los documentos adjuntos' : ''}.</div></div>
       <button className="btn" style={{ width: 'auto' }} disabled={pdfBusy} onClick={bajar}>{pdfBusy ? 'Generando…' : 'Descargar PDF'}</button></div>{pdfErr && <div className="warn card small" role="alert">{pdfErr}</div>}
-      <SolicitudVista sol={sol} /></>}
-    {L.length > 0 && <section className="card stack"><h2>Tasas</h2>{L.map((l, i) => <div key={i} className="row between"><span>{l.label}</span><span>{l.ui < 0 ? '−' : ''}$ {fmt(Math.abs(pesos(l.ui)))}</span></div>)}<div className="row between"><b>Total</b><b>$ {fmt(total)}</b></div></section>}
-    {(x.descRev || []).length > 0 && <section className="card stack"><h2>Descuentos</h2>{x.descRev.map((d) => <div key={d.id} className="row between wrap"><span>{d.nombre}{d.pct ? ` (${d.pct}%)` : ''}{d.adjunto ? <span className="muted small"> · {d.adjunto}</span> : null}</span><span className={'bdg ' + (d.estado === 'Aprobado' ? 'ok' : d.estado === 'En revisión' ? 'warn' : 'danger')}>{d.estado}</span></div>)}
+      <SolicitudVista sol={sol} /></div>}
+
+    {L.length > 0 && <section className="c1 card stack"><h2>Tasas</h2>{L.map((l, i) => <div key={i} className="row between"><span>{l.label}</span><span>{l.ui < 0 ? '−' : ''}$&nbsp;{fmt(Math.abs(pesos(l.ui)))}</span></div>)}<div className="row between"><b>Total</b><b>$&nbsp;{fmt(total)}</b></div></section>}
+    {(x.descRev || []).length > 0 && <section className="c1 card stack"><h2>Descuentos</h2>{x.descRev.map((d) => <div key={d.id} className="row between wrap"><span>{d.nombre}{d.pct ? ` (${d.pct}%)` : ''}{d.adjunto ? <span className="muted small"> · {d.adjunto}</span> : null}</span><span className={'bdg ' + (d.estado === 'Aprobado' ? 'ok' : d.estado === 'En revisión' ? 'warn' : 'danger')}>{d.estado}</span></div>)}
       {x.descRev.some((d) => d.estado === 'Diferencia a abonar') && <div className="warn card small">Un funcionario revisó el comprobante y el descuento no corresponde: hay una diferencia de tasa a abonar. Mirá tus notificaciones.</div>}</section>}
-    <section className="card stack"><h2>Historial</h2>{[...hist].reverse().map((h, i) => <div key={i} className="row between"><span>{h.x}</span><span className="muted">{h.f ? fmtFecha(h.f) : 'fecha no registrada'}</span></div>)}
+    <section className="c1 card stack"><h2>Historial</h2>{[...hist].reverse().map((h, i) => <div key={i} className="row between"><span>{h.x}</span><span className="muted">{h.f ? fmtFecha(h.f) : 'fecha no registrada'}</span></div>)}
       <div className="muted small">Maqueta: en el sistema real el historial y el estado los informa IPAS.</div></section>
-    <section className="card stack"><h2>Notificaciones y plazos</h2>{av.length ? av.map((a) => { const f = fechaDe(a.plazo); const dias = f ? diasHasta(f) : null
+    <section className="c1 card stack"><h2>Notificaciones y plazos</h2>{av.length ? av.map((a) => { const f = fechaDe(a.plazo); const dias = f ? diasHasta(f) : null
       return (<div key={a.id} className="row between wrap"><div><b>{a.tag}</b><div className="muted small">{a.estado === 'Notificada' ? 'Abierta' : 'Sin abrir'}{f ? ` · plazo ${f.toLocaleDateString('es-UY')} (${cuandoTxt(dias)})` : ''}</div></div>
         <div className="row">{f && <Link to={'/plazo/' + a.id} className="lnk">Ver plazo</Link>}<Link to={'/avisos?a=' + a.id} className="lnk">Abrir aviso</Link></div></div>) }) : <div className="muted">No hay notificaciones para este expediente.</div>}</section>
-    {esc.length > 0 && <section className="card stack"><h2>Escritos presentados</h2>{esc.map((y) => <Link key={y.n} to={'/expediente/' + y.n} className="row between lnk"><span>{claveDe(y, allExps)} · {y.t}</span><span className="muted">{y.e}</span></Link>)}</section>}
-    <Link to={'/escrito?exp=' + x.n} className="btn2">Presentar un escrito</Link></div>)
+    {esc.length > 0 && <section className="c1 card stack"><h2>Escritos presentados</h2>{esc.map((y) => <Link key={y.n} to={'/expediente/' + y.n} className="row between lnk"><span>{claveDe(y, allExps)} · {y.t}</span><span className="muted">{y.e}</span></Link>)}</section>}
+    <Link to={'/escrito?exp=' + x.n} className="c1 btn2">Presentar un escrito</Link>
+</div>)
 }

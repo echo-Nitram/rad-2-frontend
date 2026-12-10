@@ -11,7 +11,7 @@ export default function Wizard({ steps, step, setStep, onFinish, finishLabel = '
   const siguiente = () => { const e = steps[step].check?.(); if (e) { setAviso(e); return } setStep(step + 1) }
   usePaso(steps[step].name)
   return (<div className="wiz">
-    <div className="muted">Paso {step + 1} de {n} · <strong>{steps[step].name}</strong></div>
+    <div className="wizh"><div className="muted">Paso {step + 1} de {n} · <strong>{steps[step].name}</strong></div><div className="row small" style={{ gap: 12 }}>{saveNote && <span className="muted">✓ Guardado</span>}<Link to="/inicio" className="lnk">Guardar y salir</Link></div></div>
     <div className="bar"><i style={{ width: `${((step + 1) * 100) / n}%` }} /></div>
     <section className="card stack"><h1>{steps[step].title || steps[step].name}</h1>{steps[step].body}</section>
     <div className="sticky">
@@ -20,11 +20,16 @@ export default function Wizard({ steps, step, setStep, onFinish, finishLabel = '
         {step > 0 && <button className="btn2" onClick={() => setStep(step - 1)}>Atrás</button>}
         {step < n - 1 ? <button className="btn" onClick={siguiente}>Siguiente</button> : <button className="btn" onClick={onFinish}>{finishLabel}</button>}
       </div>
-      <div className="row between small">{saveNote ? <span className="muted">✓ Guardado automáticamente</span> : <span />}<Link to="/inicio" className="lnk">Guardar y salir</Link></div>
     </div></div>)
 }
-export const Field = ({ label, value, onChange, type = 'text', ph }) => (
-  <label className="lbl">{label}<input type={type} value={value ?? ''} placeholder={ph} onChange={(e) => onChange(e.target.value)} /></label>)
+const modo = (label, type) => { const l = String(label || '').toLowerCase()
+  if (type === 'email' || /correo|e-?mail/.test(l)) return { type: 'email', inputMode: 'email', autoComplete: 'off', spellCheck: false }
+  if (/tel[eé]fono|celular|whatsapp/.test(l)) return { type: 'tel', inputMode: 'tel', autoComplete: 'off' }
+  if (/c[oó]digo postal|^cp\b/.test(l)) return { inputMode: 'numeric', autoComplete: 'off' }
+  if (/documento|c[eé]dula|rut\b|n[uú]mero|n\.º/.test(l)) return { autoComplete: 'off', spellCheck: false }
+  return { autoComplete: 'off' } }
+export const Field = ({ label, value, onChange, type = 'text', ph, ac }) => { const m = modo(label, type)
+  return (<label className="lbl">{label}<input {...m} {...(ac ? { autoComplete: ac } : {})} type={m.type || type} value={value ?? ''} placeholder={ph} onChange={(e) => onChange(e.target.value)} /></label>) }
 export const Total = ({ children }) => <div className="total"><span>Total</span><span>{children}</span></div>
 export const FileField = ({ label, value, onPick, acepta = 'cualquiera' }) => { const [err, setErr] = React.useState(''); const [res, setRes] = React.useState(null); const [busy, setBusy] = React.useState(false)
   const multi = acepta === 'pdf' || acepta === 'imagen_o_pdf'

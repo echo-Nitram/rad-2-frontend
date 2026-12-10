@@ -10,7 +10,7 @@ export default function Pago() {
     <div className="muted">Simulación: en el sistema real acá se te redirige a la pasarela y volvés al terminar.</div>
     {off && <div role="alert" className="warn card small"><b>La pasarela de pagos no está disponible.</b> No se cobró nada y tu carrito está guardado. {pas.nota} Probá de nuevo en unos minutos. <Link to="/carrito" className="lnk">Volver al carrito</Link></div>}
     {pas?.estado === 'Degradado' && <div className="warn card small">La pasarela está con demoras. Si el pago tarda, esperá y no pagues dos veces. {pas.nota}</div>}
-    <section className="card stack"><div className="row between"><span className="muted">Total a pagar</span><b className="big2">$ {fmt(total)}</b></div>
+    <section className="card stack"><div className="row between"><span className="muted">Total a pagar</span><b className="big2">$&nbsp;{fmt(total)}</b></div>
       <button className="btn" disabled={off} style={{ opacity: off ? .5 : 1 }} onClick={() => { const n = present(cart); clearCart(); nav('/confirmacion/' + n) }}>Simular: pago aprobado</button>
       <button className="btn2" disabled={off} onClick={() => setRech(true)}>Simular: pago rechazado</button></section>
     {rech && <div className="warn card small">El pago no se aprobó y no se presentó nada. Tu carrito sigue intacto. <Link to="/carrito" className="lnk">Volver al carrito</Link></div>}</div>)

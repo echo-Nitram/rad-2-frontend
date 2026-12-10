@@ -10,8 +10,8 @@ export default function Carrito() {
   return (<div className="narrow stack"><h1>Carrito</h1>
     {!cart.length && <div className="card">El carrito está vacío. <Link to="/nuevo" className="lnk">Agregar un trámite</Link></div>}
     {cart.map((i) => <section key={i.id} className="card stack"><div className="row between"><b>{i.t}</b><button className="lnk btnlink" onClick={() => removeFromCart(i.id)}>Quitar</button></div>
-      {i.lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$ {fmt(pesos(l.ui))}</span></div>)}</section>)}
-    {!!cart.length && <><div className="total"><span>Total</span><span>$ {fmt(total)}</span></div>
+      {i.lineas.map((l) => <div key={l.label} className="row between small"><span>{l.label}</span><span>$&nbsp;{fmt(pesos(l.ui))}</span></div>)}</section>)}
+    {!!cart.length && <><div className="total"><span>Total</span><span>$&nbsp;{fmt(total)}</span></div>
       <div className="soft small">Importes con la U.I. {String(UI_VALOR).replace('.', ',')} vigente al {UI_FECHA}. Si el valor cambia antes de pagar, se recalcula y te avisamos.</div>
       <div className="soft small"><b>Pago:</b> se hace en la pasarela de pagos de Antel. Al confirmarse, el pago se acredita en el momento y la solicitud ingresa a DNPI.</div>
       {!puede && <div className="warn card small">En {ctxEstudio?.nombre} tu usuario no tiene los permisos Pagar y Presentar. Otra persona del estudio puede completar este paso.</div>}

@@ -1,3 +1,4 @@
+import { pl } from './plural.js'
 // Utilidades de fechas para plazos (los plazos reales los informa IPAS).
 export const fechaDe = (dm) => { const m = /^(\d{1,2})\/(\d{1,2})/.exec(dm || ''); if (!m) return null; const h = new Date(); h.setHours(0, 0, 0, 0); const d = new Date(h.getFullYear(), +m[2] - 1, +m[1]); if (d < h && h - d > 30 * 864e5) d.setFullYear(d.getFullYear() + 1); return d }
 export const hoy0 = () => { const h = new Date(); h.setHours(0, 0, 0, 0); return h }
@@ -5,7 +6,7 @@ export const diasHasta = (d) => Math.round((d - hoy0()) / 864e5)
 export const fmtFecha = (iso) => { const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('es-UY') }
 // El número de expediente va en el título del aviso: "Resolución · 000002 · LUMEN".
 export const expDeAviso = (t) => (String(t || '').split(' · ')[1] || '').trim()
-export const cuandoTxt = (dias) => (dias < 0 ? `venció hace ${-dias} día(s)` : dias === 0 ? 'vence hoy' : `faltan ${dias} día(s)`)
+export const cuandoTxt = (dias) => (dias < 0 ? `venció hace ${pl(-dias, 'día', 'días')}` : dias === 0 ? 'vence hoy' : `faltan ${pl(dias, 'día', 'días')}`)
 
 // Días hábiles: sin sábados, domingos ni feriados no laborables. Feriados fijos de Uruguay más Carnaval y Semana de Turismo (se calculan con la Pascua).
 // Aproximación para la maqueta: los feriados trasladables (Ley 16.805) no se mueven. En el sistema real los plazos los calcula IPAS.
@@ -16,6 +17,6 @@ export const feriados = (y) => { const p = pascua(y); return new Set([...FIJOS.m
 const esHabil = (d) => d.getDay() % 6 !== 0 && !feriados(d.getFullYear()).has(d.toDateString())
 // Días hábiles que faltan hasta la fecha (0 = vence hoy; negativo = ya venció). No cuenta el día de hoy.
 export const habilesHasta = (d) => { const h = hoy0(); if (d.getTime() === h.getTime()) return 0; const sg = d > h ? 1 : -1; let n = 0; const x = new Date(h); while (x.getTime() !== d.getTime()) { x.setDate(x.getDate() + sg); if (esHabil(x)) n += sg } return n }
-export const habilesTxt = (n) => (n < 0 ? `venció hace ${-n} día(s) hábil(es)` : n === 0 ? 'vence hoy' : `${n} día(s) hábil(es)`)
+export const habilesTxt = (n) => (n < 0 ? `venció hace ${pl(-n, 'día hábil', 'días hábiles')}` : n === 0 ? 'vence hoy' : `en ${pl(n, 'día hábil', 'días hábiles')}`)
 // Nivel de alerta dentro de RAD según los días hábiles que faltan: 3 = vencido o hoy/mañana, 2 = hasta 5, 1 = hasta 10, 0 = sin alerta.
 export const nivelAlerta = (n) => (n <= 1 ? 3 : n <= 5 ? 2 : n <= 10 ? 1 : 0)

@@ -6,6 +6,7 @@ import { Provider } from './lib/store.jsx'
 import Layout from './components/Layout.jsx'
 import Ingreso from './pages/Ingreso.jsx'
 import Inicio from './pages/Inicio.jsx'
+import Mas from './pages/Mas.jsx'
 import Nuevo from './pages/Nuevo.jsx'
 import Marca from './pages/Marca.jsx'
 import Patente from './pages/Patente.jsx'
@@ -23,7 +24,7 @@ import Admin from './pages/Admin.jsx'
 import Pago from './pages/Pago.jsx'
 export default function App() {
   return (<Provider><LangProvider><Routes><Route path="/admin/*" element={<Admin />} /><Route element={<Layout />}>
-    <Route path="/" element={<Ingreso />} /><Route path="/inicio" element={<Inicio />} /><Route path="/nuevo" element={<Nuevo />} />
+    <Route path="/" element={<Ingreso />} /><Route path="/inicio" element={<Inicio />} /><Route path="/nuevo" element={<Nuevo />} /><Route path="/mas" element={<Mas />} />
     <Route path="/marca" element={<Marca />} /><Route path="/patente" element={<Patente />} /><Route path="/software" element={<Software />} /><Route path="/escrito" element={<Escrito />} />
     <Route path="/perfil" element={<Perfil />} /><Route path="/carrito" element={<Carrito />} /><Route path="/pago" element={<Pago />} /><Route path="/confirmacion/:n" element={<Confirmacion />} /><Route path="/avisos" element={<Avisos />} />
     <Route path="/plazos" element={<Plazos />} /><Route path="/plazo/:id" element={<Plazo />} /><Route path="/expediente/:n" element={<Expediente />} /><Route path="/estudio" element={<Estudio />} /><Route path="/enlaces" element={<Enlaces />} />
