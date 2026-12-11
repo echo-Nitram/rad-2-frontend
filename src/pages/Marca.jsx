@@ -1,11 +1,12 @@
 import { solMarca } from '../lib/solicitud.js'
 import { buscarPoder } from '../components/PoderCampos.jsx'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Wizard, { Field, Total, FileField } from '../components/Wizard.jsx'
 import { useAcciones, useAgente } from '../lib/asist.js'
 import ClasesPicker from '../components/ClasesPicker.jsx'
 import { NIZA, descripcion, vacia } from '../data/niza.js'
+import { errorDomUy } from '../lib/domicilio.js'
 import { loadDraft, saveDraft, clearDraft, useStore, useLocal, YO, dig } from '../lib/store.jsx'
 import { lineasMarca, conDescuento, totalPesos, pesos, fmt, UI_VALOR } from '../data/tasas.js'
 import TipoGenero, { GENEROS, generoOk, personaDe } from '../components/Persona.jsx'
@@ -24,10 +25,20 @@ export default function Marca() {
   const [err, setErr] = useState('')
   const de = ctx !== 'personal' ? ctxEstudio?.datos || {} : {}
   const base0 = norm(d0?.data) || { ...VACIO }
-  const [f, setF] = useState({ ...base0, domUy: base0.domUy || de.domUy || (ctx === 'personal' ? perfil.dir : '') || '', poder: base0.poder || {}, cartaPoder: base0.cartaPoder || null })
+  const dom0 = R.domicilio(base0.rep || REP_VACIO)?.txt || ''
+  const [f, setF] = useState({ ...base0, domUy: base0.domUy || dom0, domAuto: base0.domUy ? (base0.domAuto || '') : dom0, poder: base0.poder || {}, cartaPoder: base0.cartaPoder || null })
   const [step, setStep] = useState(d0?.step || 0)
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   useEffect(() => { saveDraft(dk, f, step) }, [f, step])
+  // Cambió el representante (por el selector "Actuando como", de arriba o del paso 4, o por la forma de presentar): se recalculan solo el
+  // representante, el domicilio constituido y la carta poder. Titular, marca, clases y demás quedan como están.
+  const aplicarRol = (rep) => setF((x) => { const d = R.domicilio(rep); const auto = d?.txt || ''; const editado = !!x.domUy.trim() && x.domUy.trim() !== (x.domAuto || '').trim()
+    const base = { ...x, rep, cartaPoder: null, poder: {}, avisoPoder: x.avisoPoder || !!x.cartaPoder }
+    if (editado && auto && auto !== x.domUy.trim()) return { ...base, pideDom: { txt: auto, de: d.de } }
+    return { ...base, domUy: auto || (editado ? x.domUy : ''), domAuto: auto || (editado ? x.domAuto : ''), pideDom: null } })
+  const ctxPrev = useRef(ctx)
+  useEffect(() => { if (ctxPrev.current === ctx) return; clearDraft('marca:' + ctxPrev.current); ctxPrev.current = ctx; aplicarRol(REP_VACIO) }, [ctx])
+  const cambiarRep = (v) => { if (R.modoEf(v) !== R.modoEf(f.rep)) aplicarRol(v); else set('rep')(v) }
   const nom = f.nombre.trim() || 'Signo figurativo'; const tipoSigno = !f.mixta ? 'Denominativa' : f.nombre.trim() ? 'Mixta' : 'Figurativa'; const [leyendo, setLeyendo] = useState(false)
   const subirLogo = async (m) => { set('logo')(m); const src = m?.prev?.[0]; if (!src) return; setLeyendo(true); const [c, t] = await Promise.all([coloresDe(src), textoDe(src)]); setLeyendo(false); setF((x) => { if (x.logo?.id !== m.id) return x; const au = x.auto || {}; const libre = (v, a0) => !String(v).trim() || v === a0; return { ...x, colores: libre(x.colores, au.colores) ? c : x.colores, nombre: libre(x.nombre, au.nombre) ? t : x.nombre, auto: { colores: c, nombre: t } } }) }
   const base = lineasMarca(f.mixta, f.clases.length); const lineas = conDescuento(base, f.descs, descuentos)
@@ -37,7 +48,7 @@ export default function Marca() {
   const eTit = () => (!f.titular.trim() || !f.doc.trim() ? 'Falta el nombre o el documento del titular.' : ![f, ...f.cotitulares].every(generoOk) ? 'Falta el género de alguna persona física. Podés elegir "Prefiero no decir".' : f.cotitulares.some((c) => !c.titular || !c.doc) ? 'Completá el nombre y el documento de cada titular adicional.' : '')
   const eMarca = () => (f.mixta && !f.logo ? 'Falta el logo de la marca.' : !f.mixta && !f.nombre.trim() ? 'Falta la denominación de la marca.' : f.mixta && !String(f.colores).trim() ? 'Indicá los colores del logo, o 0 si es blanco y negro o gris.' : '')
   const eCl = () => (!f.clases.length ? 'Elegí al menos una clase.' : f.clases.some(vacia) ? 'Alguna clase no tiene descripción: elegí un producto o servicio, o escribí uno.' : '')
-  const eRep = () => (R.error(f.rep, { titularEsYo }) ? R.error(f.rep, { titularEsYo }) : !f.domUy.trim() ? 'Falta el domicilio constituido en Uruguay.' : otroTitular && !f.cartaPoder ? 'Falta la carta poder o autorización firmada por el titular, en PDF.' : '')
+  const eRep = () => (R.error(f.rep, { titularEsYo }) ? R.error(f.rep, { titularEsYo }) : errorDomUy(f.domUy, f) ? errorDomUy(f.domUy, f) : otroTitular && !f.cartaPoder ? 'Falta la carta poder o autorización firmada por el titular, en PDF.' : '')
   const steps = [
     { name: 'Titular', title: '¿Quién es el titular?', check: eTit, body: <>
       <button className="btn" onClick={() => setF((x) => ({ ...x, titular: yo.nombre, doc: yo.doc, email: yo.email, tel: yo.tel || x.tel, dir: yo.dir || x.dir, pais: yo.pais || x.pais, tipoPersona: 'fisica', genero: perfil.genero || x.genero, nac: perfil.nac || x.nac, loc: perfil.loc || x.loc, depto: perfil.estado || x.depto, cp: perfil.cp || x.cp }))}>El titular soy yo ({yo.nombre})</button>
@@ -61,9 +72,13 @@ export default function Marca() {
       <label className="lbl">Observaciones<textarea value={f.obs} onChange={(e) => set('obs')(e.target.value)} /></label></> },
     { name: 'Clases', title: 'Clases de Niza', check: eCl, body: <ClasesPicker value={f.clases} onChange={(v) => setF((x) => ({ ...x, clases: v }))} niza={niza} resumen={<div className="soft"><div className="muted">{f.clases.length} clase(s) · U.I. {String(UI_VALOR).replace('.', ',')}</div><div className="big2">$&nbsp;{fmt(totalPesos(lineas))}</div></div>} /> },
     { name: 'Representante', title: 'Representante y prioridad', check: eRep, body: <>
-      <Representante value={f.rep} onChange={set('rep')} titularEsYo={titularEsYo} />
-      <Field label="Domicilio constituido en Uruguay (obligatorio)" value={f.domUy} onChange={set('domUy')} ph="Calle, número, departamento" />
-      {(otroTitular) && <FileField label="Carta poder o autorización firmada por el titular (PDF)" acepta="pdf" value={f.cartaPoder} onPick={set('cartaPoder')} />}
+      <Representante value={f.rep} onChange={cambiarRep} titularEsYo={titularEsYo} />
+      {f.pideDom && <div className="card soft stack" role="alert"><b>¿Reemplazar el domicilio por el de {f.pideDom.de}?</b><div className="small">{f.pideDom.txt}</div><div className="row"><button type="button" className="btn2" onClick={() => setF((x) => ({ ...x, domUy: x.pideDom.txt, domAuto: x.pideDom.txt, pideDom: null }))}>Reemplazar</button><button type="button" className="btn2" onClick={() => setF((x) => ({ ...x, pideDom: null }))}>Mantener el mío</button></div></div>}
+      <Field label="Domicilio constituido en Uruguay (obligatorio)" value={f.domUy} onChange={set('domUy')} ph="Calle, número, departamento" ac="street-address" />
+      {f.domUy.trim() && f.domUy.trim() === (f.domAuto || '').trim() && <div className="muted small">Completado con el domicilio de quien firma. Podés editarlo.</div>}
+      {f.domUy.trim() && errorDomUy(f.domUy, f) && <div className="warn small">{errorDomUy(f.domUy, f)}</div>}
+      {f.avisoPoder && !f.cartaPoder && <div className="warn card small" role="status">Cambiaste de representante: hay que cargar el poder de nuevo.</div>}
+      {(otroTitular) && <FileField label="Carta poder o autorización firmada por el titular (PDF)" acepta="pdf" value={f.cartaPoder} onPick={(v) => setF((x) => ({ ...x, cartaPoder: v, avisoPoder: false }))} />}
       {otroTitular && pGuardado && !f.cartaPoder && <div className="card soft stack"><div className="small">Hay un poder guardado y vigente de <b>{pGuardado.titular}</b> ({pGuardado.archivo?.name}).</div><button className="btn2" onClick={() => setF((x) => ({ ...x, cartaPoder: pGuardado.archivo, poder: { fecha: pGuardado.fecha, firmaOk: pGuardado.firmaOk } }))}>Usar ese poder</button></div>}<div className="muted">El poder se controla en el examen de forma; si ya lo presentaste antes, lo reutilizamos.</div>
       <Field label="Prioridad extranjera (país, fecha y número) · opcional" value={f.prio} onChange={set('prio')} /></> },
     { name: 'Revisar', title: 'Revisá antes de pagar', body: <>

@@ -1,6 +1,6 @@
 import React from 'react'
-import { Field } from './Wizard.jsx'
 import { useStore, dig, YO } from '../lib/store.jsx'
+import { esUruguay } from '../lib/domicilio.js'
 // Quién presenta. Casos:
 //  - agente independiente: nombre, número y contacto propios;
 //  - por el estudio ("Actuando como"): si la persona tiene número de agente figura ella (nombre y número) con la dirección, localidad, teléfono y correo del estudio;
@@ -34,21 +34,34 @@ export function useRepresentante() {
     return l.filter((p) => !p.aFavor || p.aFavor === 'estudio' || (miAgente ? dig(p.aFavor) === dig(YO.doc) : !!responsable && dig(p.aFavor) === dig(responsable.doc) && p.cubrePersonal)) }
   // Vínculo para reasignar si cambia el agente responsable (solo personal sin número que presenta por el estudio).
   const ref = (v) => (modoEf(v) === 'estudio' && !miAgente && responsable ? { estudio: ctxEstudio.id, presenta: YO.doc, resp: responsable.doc } : undefined)
+  // Domicilio constituido que corresponde a quien firma: personal -> el del perfil (solo si es en Uruguay); estudio -> el del agente que firma
+  // (el propio, o su agente responsable) y, si no lo tiene, el domicilio constituido del estudio. Nunca el del titular.
+  const domPerfil = () => { if (!perfil.dir || (perfil.pais && String(perfil.pais).toLowerCase() !== 'uruguay')) return ''
+    const partes = [perfil.dir, perfil.loc, perfil.estado].filter(Boolean).map((x) => String(x).trim()); const out = []
+    partes.forEach((x) => { if (!out.some((y) => y.toLowerCase().includes(x.toLowerCase()))) out.push(x) }); return out.join(', ') }
+  const domicilio = (v) => { const m = modoEf(v)
+    if (m === 'estudio') { if (!ctxEstudio) return null; const ag = miAgente || responsable; let txt = ag?.dir || ''
+      if (txt && !esUruguay(txt) && (dEst.loc || dEst.depto)) txt = `${txt}, ${dEst.loc || dEst.depto}`
+      if (!txt || !esUruguay(txt)) txt = dEst.domUy || dEst.dir || txt
+      return txt ? { txt, de: ag ? `${ag.nombre} (${ctxEstudio.nombre})` : ctxEstudio.nombre } : null }
+    const txt = domPerfil(); return txt ? { txt, de: perfil.nombre || 'tu perfil' } : null }
   const error = (v, { titularEsYo }) => { const m = modoEf(v)
     return m === 'titular' && !titularEsYo ? 'Solo podés presentar "por sí mismo" si sos el único titular. Elegí quién te representa.'
       : m === 'indep' && !miAgente ? 'No tenés número de agente. Presentá como usuario sin número de agente.'
       : m === 'estudio' && !ctxEstudio ? 'Elegí el estudio arriba, en "Actuando como".'
       : m === 'estudio' && !miAgente && !responsable ? 'El estudio todavía no te asignó un agente responsable. Pedile a quien administra el estudio que lo cargue en Estudios.' : '' }
-  return { perfil, miAgente, ctxEstudio, responsable, modoEf, datos, poderes, ref, error, agentes, agentePorNum }
+  return { perfil, miAgente, ctxEstudio, responsable, modoEf, datos, poderes, ref, error, domicilio, agentes, agentePorNum }
 }
 export default function Representante({ value, onChange, titularEsYo }) {
-  const { perfil, miAgente, ctxEstudio, responsable, modoEf } = useRepresentante()
+  const { perfil, miAgente, ctxEstudio, responsable, modoEf } = useRepresentante(); const { ctx, setCtx, misEstudios } = useStore()
   const v = { ...REP_VACIO, ...value }; const m = modoEf(v); const set = (o) => onChange({ ...v, ...o });
   const chip = (k, txt, extra) => <button type="button" className={'chip ' + (m === k ? 'sel' : '')} onClick={() => set({ modo: k })}>{txt}{extra}</button>
-  return (<div className="stack"><b>¿Cómo presentás?</b>
+  const soloIndep = !!miAgente && !ctxEstudio
+  return (<div className="stack"><div className="row between wrap"><b>¿Cómo presentás?</b>
+    <label className="ctx-r"><span>Actuando como</span><select aria-label="Actuando como, en este trámite" value={ctx} onChange={(e) => setCtx(e.target.value)}><option value="personal">Personal · {perfil.nombre}</option>{misEstudios.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label></div>
     {ctxEstudio && <>{chip('estudio', `Por el estudio ${ctxEstudio.nombre}`)}
       {m === 'estudio' && <div className="muted small">{miAgente ? <>Figurás vos: {perfil.nombre} · agente Nº {miAgente.num}. Domicilio, localidad, departamento, código postal, teléfono y correo son los del estudio. El nombre del estudio no figura como representante.</> : responsable ? <>Sos personal del estudio sin número de agente. Figura tu agente responsable: {responsable.nombre} · agente Nº {responsable.num}, con los datos del estudio.</> : <span className="warn">El estudio todavía no te asignó un agente responsable. Pedile a quien administra el estudio que lo cargue.</span>}</div>}</>}
-    {miAgente && chip('indep', `Como agente independiente · agente Nº ${miAgente.num}`)}
+    {miAgente && (soloIndep ? <div className="unica" role="status">✓ Como agente independiente · agente Nº {miAgente.num}</div> : chip('indep', `Como agente independiente · agente Nº ${miAgente.num}`))}
     {m === 'indep' && <div className="muted small">Figurás vos con tus datos personales de contacto.{ctxEstudio ? ' Los expedientes igual quedan en el estudio.' : ''}</div>}
     {!miAgente && <>{chip('sinnum', 'Como usuario sin número de agente')}
       {(m === 'sinnum' || m === 'titular') && <div className="stack">

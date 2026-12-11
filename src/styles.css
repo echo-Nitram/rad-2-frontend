@@ -229,3 +229,6 @@ a,button,select,summary,label,input[type=checkbox],input[type=radio]{touch-actio
 .foot-id img{height:32px;width:auto}
 @media(max-width:699px){.escudo{height:38px}.escudo-g{height:96px}}
 .top.adm .escudo{background:#fff;padding:3px 4px;border-radius:6px;height:40px}
+
+.ctx-r{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.ctx-r select{height:40px;min-height:40px;width:auto;max-width:220px}
+.unica{padding:12px 14px;border:1.5px solid var(--brand);border-radius:12px;background:var(--brand-50);font-weight:600}
