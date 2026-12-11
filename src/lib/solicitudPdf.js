@@ -14,6 +14,9 @@ export async function aPngBytes(src) {
   return new Promise((res) => { const im = new Image(); im.onload = () => { try { const w = im.naturalWidth || 360; const h = im.naturalHeight || 240; const e = Math.min(1, 1400 / Math.max(w, h)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * e)); c.height = Math.max(1, Math.round(h * e)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); c.toBlob(async (b) => res(b ? new Uint8Array(await b.arrayBuffer()) : null), 'image/png') } catch { res(null) } }; im.onerror = () => res(null); im.src = src }) }
 const blobUrl = (b) => URL.createObjectURL(b)
 
+// El PDF no muestra domicilios, teléfonos ni correos de titulares, representantes ni inventores (sí nombre, documento, nacionalidad y género).
+const OCULTAS = new Set(['Domicilio', 'Localidad', 'Departamento o estado', 'Código postal', 'País de residencia', 'Teléfono/FAX', 'Correo electrónico', 'Domicilio constituido en Uruguay', 'Domicilio en Uruguay'])
+const sinDatos = (filas) => filas.filter(([k]) => !OCULTAS.has(k))
 export async function armarPdf(x, { quien = (s) => s } = {}) {
   const sol = solDe(x); const pdf = await PDFDocument.create(); const f = await pdf.embedFont(StandardFonts.Helvetica); const fb = await pdf.embedFont(StandardFonts.HelveticaBold)
   pdf.setTitle(`${sol.doc} ${x.n}`); pdf.setAuthor('DNPI - RAD (maqueta)'); pdf.setSubject(sol.sub || ''); pdf.setCreator('RAD 2.0')
@@ -35,12 +38,14 @@ export async function armarPdf(x, { quien = (s) => s } = {}) {
 
   nueva(); texto(sol.doc, { font: fb, size: 20, gap: 5 }); if (sol.sub) texto(sol.sub, { size: 13, color: GRIS, gap: 6 })
   texto([`Expediente ${x.n}`, x.f ? `Presentado el ${fechaES(x.f)}` : ''].filter(Boolean).join('   ·   '), { size: 9.5, color: GRIS, gap: 4 })
+  texto('Esta copia no incluye domicilios, teléfonos ni correos electrónicos de las personas que figuran en la solicitud.', { size: 8.5, color: GRIS })
   if (sol.legacy) texto('Solicitud presentada antes de guardar el formulario completo: se muestran solo los datos disponibles.', { size: 8.5, color: GRIS })
   if (sol.logo?.img) { h2('Signo solicitado'); await imagen(sol.logo.img) }
   for (const s of sol.secciones) { h2(s.t)
-    if (s.filas) kv(s.filas.map(([k, v]) => [k, quien(v)]))
-    if (s.personas) s.personas.forEach((p, i) => { if (p.t && s.personas.length > 1) { falta(30); texto(p.t, { font: fb, size: 10, color: AZUL, gap: 4 }) } kv(p.filas.map(([k, v]) => [k, quien(v)])); if (i < s.personas.length - 1) y -= 6 })
-    if (s.cols) tabla(s.cols, s.rows.map((r) => r.map(quien)), s.cols.length === 2 ? [1, 8] : s.cols.length === 3 ? [4, 2.5, 2] : [3, 2.5, 2.5, 2])
+    if (s.filas) kv(sinDatos(s.filas).map(([k, v]) => [k, quien(v)]))
+    if (s.personas) s.personas.forEach((p, i) => { if (p.t && s.personas.length > 1) { falta(30); texto(p.t, { font: fb, size: 10, color: AZUL, gap: 4 }) } kv(sinDatos(p.filas).map(([k, v]) => [k, quien(v)])); if (i < s.personas.length - 1) y -= 6 })
+    if (s.cols) { const keep = s.cols.map((c, i) => (OCULTAS.has(c) ? -1 : i)).filter((i) => i >= 0); const cols = keep.map((i) => s.cols[i]); const rows = s.rows.map((r) => keep.map((i) => quien(r[i])))
+      tabla(cols, rows, cols.length === 2 ? [1, 8] : cols.length === 3 ? [4, 2.5, 2] : [3, 2.5, 2.5, 2]) }
     if (s.texto) texto(s.texto, { size: 10, gap: 4 }) }
   const L = x.lineas || []; if (L.length) { h2('Tasas'); tabla(['Concepto', 'Importe'], [...L.map((l) => [l.label, `${l.ui < 0 ? '-' : ''}$ ${fmt(Math.abs(pesos(l.ui)))}`]), ['Total', `$ ${fmt(L.reduce((a, l) => a + pesos(l.ui), 0))}`]], [6, 1.4]) }
 
