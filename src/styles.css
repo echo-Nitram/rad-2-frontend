@@ -220,3 +220,12 @@ a,button,select,summary,label,input[type=checkbox],input[type=radio]{touch-actio
 .ptabla td a{font-weight:600}
 .pcards{display:none}
 @media(max-width:699px){.ptabla{display:none}.pcards{display:flex;flex-direction:column;gap:10px}}
+
+/* Escudo institucional */
+.escudo{height:44px;width:auto;flex:none;display:block}
+.brand .escudo{margin-right:10px}
+.escudo-g{display:block;margin:0 auto 4px;height:112px;width:auto}
+.foot-id{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.foot-id img{height:32px;width:auto}
+@media(max-width:699px){.escudo{height:38px}.escudo-g{height:96px}}
+.top.adm .escudo{background:#fff;padding:3px 4px;border-radius:6px;height:40px}

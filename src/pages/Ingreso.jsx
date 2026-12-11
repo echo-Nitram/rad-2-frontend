@@ -4,6 +4,7 @@ import { useStore } from '../lib/store.jsx'
 export default function Ingreso() {
   const { caido } = useStore(); const off = caido('idu')
   return (<div className="narrow stack" style={{ paddingTop: 24 }}>
+    <img className="escudo-g" src="/escudo.png" width="84" height="112" alt="Escudo Nacional de la República Oriental del Uruguay" />
     <h1>Presentá y seguí tus trámites de propiedad industrial</h1>
     <p>Marcas, patentes, registro de software y escritos, desde el celular o la computadora.</p>
     <section className="card stack">{off ? <button className="btn" disabled style={{ opacity: .5 }}>Ingresar con ID Uruguay (no disponible)</button> : <Link to="/inicio" className="btn">Ingresar con ID Uruguay</Link>}

@@ -17,9 +17,12 @@ const blobUrl = (b) => URL.createObjectURL(b)
 export async function armarPdf(x, { quien = (s) => s } = {}) {
   const sol = solDe(x); const pdf = await PDFDocument.create(); const f = await pdf.embedFont(StandardFonts.Helvetica); const fb = await pdf.embedFont(StandardFonts.HelveticaBold)
   pdf.setTitle(`${sol.doc} ${x.n}`); pdf.setAuthor('DNPI - RAD (maqueta)'); pdf.setSubject(sol.sub || ''); pdf.setCreator('RAD 2.0')
+  let esc = null; try { const r = await fetch('/escudo.png'); if (r.ok) esc = await pdf.embedPng(await r.arrayBuffer()) } catch {}
+  const IX = esc ? 40 : 0
   let pg = null; let y = 0; const paginas = []
   const nueva = () => { pg = pdf.addPage([W, H]); paginas.push(pg)
-    pg.drawText('Ministerio de Industria, Energía y Minería', { x: M, y: H - 38, size: 10, font: fb, color: AZUL }); pg.drawText('Dirección Nacional de la Propiedad Industrial y Registro de Software', { x: M, y: H - 51, size: 8, font: f, color: GRIS })
+    if (esc) pg.drawImage(esc, { x: M, y: H - 58, width: 30, height: 40 })
+    pg.drawText('Ministerio de Industria, Energía y Minería', { x: M + IX, y: H - 38, size: 10, font: fb, color: AZUL }); pg.drawText('Dirección Nacional de la Propiedad Industrial y Registro de Software', { x: M + IX, y: H - 51, size: 8, font: f, color: GRIS })
     const t = 'RAD · maqueta'; pg.drawText(t, { x: W - M - f.widthOfTextAtSize(t, 8), y: H - 38, size: 8, font: f, color: GRIS }); pg.drawLine({ start: { x: M, y: H - 62 }, end: { x: W - M, y: H - 62 }, thickness: 1.2, color: AZUL }); y = H - 86 }
   const falta = (h) => { if (y - h < 56) nueva() }
   const lineas = (txt, font, size, ancho) => { const out = []; for (const par of [ok(txt)]) { let cur = ''; for (const w of par.split(' ')) { const t = cur ? cur + ' ' + w : w; if (font.widthOfTextAtSize(t, size) <= ancho) cur = t; else { if (cur) out.push(cur); if (font.widthOfTextAtSize(w, size) > ancho) { let r = w; while (font.widthOfTextAtSize(r, size) > ancho) { let k = r.length; while (k > 1 && font.widthOfTextAtSize(r.slice(0, k), size) > ancho) k--; out.push(r.slice(0, k)); r = r.slice(k) } cur = r } else cur = w } } out.push(cur) } return out.length ? out : [''] }
