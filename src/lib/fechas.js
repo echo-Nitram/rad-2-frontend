@@ -14,9 +14,12 @@ const pascua = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, 
 const suma = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 const FIJOS = [[1, 1], [19, 4], [1, 5], [18, 5], [19, 6], [18, 7], [25, 8], [12, 10], [2, 11], [25, 12]]
 export const feriados = (y) => { const p = pascua(y); return new Set([...FIJOS.map(([d, m]) => new Date(y, m - 1, d)), suma(p, -48), suma(p, -47), suma(p, -3), suma(p, -2)].map((d) => d.toDateString())) }
-const esHabil = (d) => d.getDay() % 6 !== 0 && !feriados(d.getFullYear()).has(d.toDateString())
+export const esHabil = (d) => d.getDay() % 6 !== 0 && !feriados(d.getFullYear()).has(d.toDateString())
 // Días hábiles que faltan hasta la fecha (0 = vence hoy; negativo = ya venció). No cuenta el día de hoy.
 export const habilesHasta = (d) => { const h = hoy0(); if (d.getTime() === h.getTime()) return 0; const sg = d > h ? 1 : -1; let n = 0; const x = new Date(h); while (x.getTime() !== d.getTime()) { x.setDate(x.getDate() + sg); if (esHabil(x)) n += sg } return n }
 export const habilesTxt = (n) => (n < 0 ? `venció hace ${pl(-n, 'día hábil', 'días hábiles')}` : n === 0 ? 'vence hoy' : `en ${pl(n, 'día hábil', 'días hábiles')}`)
 // Nivel de alerta dentro de RAD según los días hábiles que faltan: 3 = vencido o hoy/mañana, 2 = hasta 5, 1 = hasta 10, 0 = sin alerta.
 export const nivelAlerta = (n) => (n <= 1 ? 3 : n <= 5 ? 2 : n <= 10 ? 1 : 0)
+
+// Fecha que queda n días hábiles después de d (n negativo: antes). Sirve para armar datos de ejemplo coherentes con la fecha de hoy.
+export const masHabiles = (d, n) => { const x = new Date(d); x.setHours(0, 0, 0, 0); let k = 0; const s = n >= 0 ? 1 : -1; while (k !== n) { x.setDate(x.getDate() + s); if (esHabil(x)) k += s } return x }

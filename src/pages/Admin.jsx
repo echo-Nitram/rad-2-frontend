@@ -11,7 +11,7 @@ const ROLES = ['Administrador', 'Editor del asistente']
 // Los examinadores trabajan en IPAS, no en RAD: no tienen rol acá.
 const EX = ['Administrador'], ED = ['Administrador', 'Editor del asistente'], AD = ['Administrador']
 const SECC = [['', 'Panel', null, 'Operación'], ['presentaciones', 'Presentaciones', EX, 'Operación'], ['sistemas', 'Estado de sistemas', ED, 'Operación'], ['descuentos', 'Revisión de descuentos', EX, 'Operación'], ['estadisticas', 'Estadísticas', ED, 'Operación'], ['simulador', 'Simulador de IPAS', EX, 'Operación'], ['tasas', 'Tasas y U.I.', AD, 'Contenido'], ['niza', 'Niza', ED, 'Contenido'], ['conocimiento', 'Asistente', ED, 'Contenido'], ['enlaces', 'Enlaces', ED, 'Contenido'], ['agentes', 'Agentes', AD, 'Personas'], ['usuarios', 'Estudios y usuarios', AD, 'Personas'], ['auditoria', 'Auditoría', AD, 'Control']]
-const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado', 'Concedida']
+const ESTADOS = ['Presentado', 'En examen de forma', 'Vista de forma', 'Aprobado en forma', 'Rechazado', 'Concedida', 'Para asignar responsable de examen de fondo', 'En examen de fondo (antecedentes)', 'Esperando plazo de presentación de oposiciones', 'Esperando publicación', 'Esperando respuesta a vista Art. 3', 'Desistida por Art 90 Reg', 'Tenida por desistida por Art 92 inc 2 Reg']
 const FUNC0 = [{ doc: '3.111.222-3', nombre: 'Ana Torres', rol: 'Administrador', estado: 'Activo' }, { doc: '3.222.333-4', nombre: 'Luis Vega', rol: 'Editor del asistente', estado: 'Activo' }]
 const DOC_OK = (v) => /^\d{1,2}(\.?\d{3}){2}-?\d$/.test(v.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
 const addBiz = (n) => { const d = new Date(); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++ } return d.toLocaleDateString('es-UY', { day: 'numeric', month: 'numeric' }) }
@@ -85,10 +85,10 @@ function Simulador() {
   const x = allExps.find((y) => y.n === exp)
   const cambiar = () => { if (!x) { setMsg('Elegí un expediente.'); return } if (estado === x.e) { setMsg('El expediente ya está en ese estado.'); return }
     setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, e: estado, hist: [...(y.hist || []), { f: new Date().toISOString().slice(0, 10), x: 'Estado: ' + estado }] } : y)))
-    setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: 'Cambio de estado', t: `${estado} · ${x.n} · ${x.t}`, plazo: '', estado: 'Sin abrir' }, ...allAvisos])
+    setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, u: x.u, tag: 'Cambio de estado', t: `${estado} · ${x.n} · ${x.t}`, plazo: '', estado: 'Sin abrir' }, ...allAvisos])
     log(`Simulador de IPAS · expediente ${x.n}: estado a "${estado}"`); setMsg(`Listo: ${x.n} pasó a "${estado}" y el titular recibió el aviso.`) }
   const emitir = () => { if (!x) { setMsg('Elegí un expediente.'); return }
-    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, hist: [...(y.hist || []), { f: new Date().toISOString().slice(0, 10), x: 'Notificación: ' + tipo }] } : y))); setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: tipo, t: `${tipo} · ${x.n} · ${x.t}`, plazo: addBiz(pres ? 6 : 3), estado: 'Sin abrir' }, ...allAvisos]); log(`Simulador de IPAS · notificación "${tipo}" al expediente ${x.n}`); setMsg(`Listo: se emitió "${tipo}" para ${x.n}.`) }
+    setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, hist: [...(y.hist || []), { f: new Date().toISOString().slice(0, 10), x: 'Notificación: ' + tipo }] } : y))); setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, u: x.u, tag: tipo, t: `${tipo} · ${x.n} · ${x.t}`, plazo: addBiz(pres ? 6 : 3), estado: 'Sin abrir' }, ...allAvisos]); log(`Simulador de IPAS · notificación "${tipo}" al expediente ${x.n}`); setMsg(`Listo: se emitió "${tipo}" para ${x.n}.`) }
   return (<div className="stack"><h1>Simulador de IPAS</h1>
     <div className="warn card small"><b>Solo para probar la maqueta.</b> En el sistema real IPAS decide los estados y emite las notificaciones (con su texto y adjuntos) y se las envía a RAD. Acá se simulan para ver cómo las recibe el cliente.</div>
     <label className="lbl">Expediente<select value={exp} onChange={(e) => { setExp(e.target.value); setMsg('') }} style={{ height: 48 }}><option value="">Elegí un expediente</option>{allExps.map((y) => <option key={y.n} value={y.n}>{y.n} · {y.t} ({y.e}) · {dueno(y.ctx, estudios)}</option>)}</select></label>
@@ -277,7 +277,7 @@ function RevisionDescuentos() {
   const resolver = ({ x, d }, estado) => {
     const hx = estado === 'Aprobado' ? `Descuento "${d.nombre}" aprobado` : `Descuento "${d.nombre}" no corresponde: diferencia a abonar`
     setAllExps(allExps.map((y) => (y.n === x.n ? { ...y, descRev: y.descRev.map((z) => (z.id === d.id ? { ...z, estado } : z)), hist: [...(y.hist || []), { f: hoy, x: hx }] } : y)))
-    if (estado !== 'Aprobado') setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, tag: 'Diferencia de tasa', t: `Diferencia de tasa por descuento · ${x.n} · ${x.t}`, plazo: addBiz(10), estado: 'Sin abrir' }, ...allAvisos])
+    if (estado !== 'Aprobado') setAvisos([{ id: 'a' + Date.now(), ctx: x.ctx, u: x.u, tag: 'Diferencia de tasa', t: `Diferencia de tasa por descuento · ${x.n} · ${x.t}`, plazo: addBiz(10), estado: 'Sin abrir' }, ...allAvisos])
     log(`Revisión de descuentos · expediente ${x.n}: "${d.nombre}" ${estado.toLowerCase()}`); setMsg(estado === 'Aprobado' ? `Aprobado el descuento del expediente ${x.n}.` : `Se notificó al titular de ${x.n}: diferencia a abonar (10 días hábiles).`) }
   return (<div className="stack"><div className="pagehead"><h1>Revisión de descuentos</h1><p className="muted">Los usuarios adjuntan el comprobante y el descuento se aplica de inmediato. Acá un funcionario lo revisa: lo aprueba o pide abonar la diferencia.</p></div>
     <div className="row wrap">{['En revisión', 'Aprobado', 'Diferencia a abonar', 'Todos'].map((n) => <button key={n} className={'chip ' + (f === n ? 'sel' : '')} onClick={() => { setF(n); setMsg('') }}>{n} ({n === 'Todos' ? filas.length : filas.filter(({ d }) => d.estado === n).length})</button>)}</div>

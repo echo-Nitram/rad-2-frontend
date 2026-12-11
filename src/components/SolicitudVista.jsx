@@ -9,7 +9,7 @@ export default function SolicitudVista({ sol }) {
     {sol.secciones.map((s, i) => (<section key={i} className="card stack"><h2>{s.t}</h2>
       {s.filas && <Filas filas={s.filas} q={q} />}
       {s.personas && s.personas.map((p, j) => (<div key={j} className={s.personas.length > 1 ? 'subcard' : ''}>{p.t && s.personas.length > 1 && <b className="small blue">{p.t}</b>}<Filas filas={p.filas} q={q} /></div>))}
-      {s.cols && <div className="tbl-wrap"><table className="tbl"><thead><tr>{s.cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{s.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{q(c)}</td>)}</tr>)}</tbody></table></div>}
+      {s.cols && <div className="tbl-wrap" role="region" aria-label={s.t} tabIndex={0}><table className="tbl"><thead><tr>{s.cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{s.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{q(c)}</td>)}</tr>)}</tbody></table></div>}
       {s.texto && <p className="par">{s.texto}</p>}</section>))}
     {sol.adjuntos?.length > 0 && <section className="card stack"><h2>Documentos adjuntos</h2>{sol.adjuntos.map((a, i) => <div key={i} className="kv"><span className="muted">Anexo {i + 1} · {a.rot}</span><b>{a.name}{a.size ? ` (${Math.max(1, Math.round(a.size / 1024))} KB)` : ''}</b></div>)}</section>}
   </>)

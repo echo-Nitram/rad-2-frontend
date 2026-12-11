@@ -232,3 +232,5 @@ a,button,select,summary,label,input[type=checkbox],input[type=radio]{touch-actio
 
 .ctx-r{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.ctx-r select{height:40px;min-height:40px;width:auto;max-width:220px}
 .unica{padding:12px 14px;border:1.5px solid var(--brand);border-radius:12px;background:var(--brand-50);font-weight:600}
+/* Estados reales de IPAS pueden ser largos: que la insignia baje de línea en vez de ensanchar la pantalla */
+.bdg { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
